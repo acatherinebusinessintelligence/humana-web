@@ -1,6 +1,6 @@
-# Fundación HUMANA IA · portal web
+# Fundación HumanaLatam · portal web
 
-Portal de la Fundación HUMANA IA (en constitución), publicado en **PythonAnywhere** (cuenta `HumanaLatam`)
+Portal de la Fundación HumanaLatam (en constitución), publicado en **PythonAnywhere** (cuenta `HumanaLatam`)
 con una app Flask. Tiene una parte pública y un **panel privado** para la administración y el contador.
 
 ## Repositorios y ramas

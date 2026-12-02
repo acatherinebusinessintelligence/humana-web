@@ -49,7 +49,7 @@ class Publico(unittest.TestCase):
 
     def test_contenido_clave(self):
         inicio = self.c.get("/").get_data(as_text=True)
-        self.assertIn("Fundación HUMANA IA", inicio)
+        self.assertIn("Fundación HumanaLatam", inicio)
         self.assertIn("Fundadora y representante legal", inicio)
         self.assertEqual(inicio.count("Cocreadora de HUMANA"), 2)
         self.assertEqual(inicio.count("Aliada estratégica"), 1)
