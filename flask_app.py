@@ -1,4 +1,4 @@
-"""Fundación HumanaLatam · portal web para PythonAnywhere.
+"""Fundación HUMANA IA · portal web para PythonAnywhere.
 
 Público:  /, /fundacion/, /investigacion/, /privacidad/, formulario POST /contacto
 Privado:  /admin/...  (transparencia, RTE, documentos, mensajes, auditoría, respaldo)
