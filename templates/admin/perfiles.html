@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% set seccion = "perfiles" %}
+{% block titulo %}Perfiles{% endblock %}
+{% block contenido %}
+    <h1>Perfiles del equipo</h1>
+    <p class="h-secundario">Cada aliada edita sus propios textos con su usuario. Desde aquí puedes revisarlos, corregirlos u ocultarlos.</p>
+    <section class="h-card a-bloque">
+      <div class="a-tabla-env"><table class="a-tabla">
+        <thead><tr><th>Persona</th><th>Papel</th><th>Textos propios</th><th>Última edición</th><th></th></tr></thead>
+        <tbody>
+        {% for slug, p in personas.items() %}
+          {% set propio = propios[slug] %}
+          <tr>
+            <th scope="row"><a href="/equipo/{{ slug }}/" target="_blank" rel="noopener">{{ p.nombre }}</a></th>
+            <td>{{ p.papel }}</td>
+            <td>{% if not (propio.en_sus_palabras or propio.ahora) %}<span class="a-estado a-estado--archivado">Sin escribir</span>{% elif propio.visible %}<span class="a-estado a-estado--publicado">Visible</span>{% else %}<span class="a-estado a-estado--borrador">Oculto</span>{% endif %}</td>
+            <td class="a-pequeno">{% if propio.actualizado_utc %}{{ propio.actualizado_utc[:10] }} · {{ propio.actualizado_por }}{% else %}—{% endif %}</td>
+            <td><a href="/admin/perfil/{{ slug }}/">Editar</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <p class="a-nota">Para dar acceso a una aliada: <code>python3 ~/humana-web/gestionar_usuarios.py crear carolina --rol aliada --perfil carolina-medina</code></p>
+    </section>
+{% endblock %}

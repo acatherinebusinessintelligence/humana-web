@@ -103,6 +103,9 @@ def _abrir():
             categoria TEXT NOT NULL, titulo TEXT NOT NULL, version INTEGER NOT NULL,
             estado TEXT NOT NULL, archivo TEXT NOT NULL, tamano INTEGER NOT NULL,
             subido_por TEXT NOT NULL, nota TEXT, publicado_utc TEXT);
+        CREATE TABLE IF NOT EXISTS perfiles (
+            slug TEXT PRIMARY KEY, en_sus_palabras TEXT, ahora TEXT, visible INTEGER NOT NULL DEFAULT 1,
+            actualizado_utc TEXT, actualizado_por TEXT);
         CREATE TABLE IF NOT EXISTS auditoria (
             id INTEGER PRIMARY KEY AUTOINCREMENT, fecha_utc TEXT NOT NULL, usuario TEXT,
             accion TEXT NOT NULL, detalle TEXT, ip TEXT);"""
@@ -164,14 +167,18 @@ def validar_csrf():
         abort(400)
 
 
-def requiere_sesion(rol=None):
-    """Sin sesión: 404 (la ruta 'no existe'). Con sesión pero sin el rol pedido: 403."""
+GESTION = ("admin", "lector")  # quienes ven transparencia, RTE y documentos
+
+
+def requiere_sesion(*roles):
+    """Sin sesión: 404 (la ruta 'no existe'). Con sesión pero sin un rol permitido: 403.
+    Sin roles indicados, basta con haber ingresado."""
     def decorador(f):
         @wraps(f)
         def envoltura(*args, **kwargs):
             if "usuario" not in session:
                 abort(404)
-            if rol and session.get("rol") != rol:
+            if roles and session.get("rol") not in roles:
                 abort(403)
             return f(*args, **kwargs)
         return envoltura
@@ -203,6 +210,23 @@ def investigacion():
     return render_template(
         "investigacion.html", categorias=contenido.CATEGORIAS, fichas=contenido.FICHAS, conteo=conteo
     )
+
+
+def leer_perfil(slug):
+    with conexion() as con:
+        fila = con.execute("SELECT * FROM perfiles WHERE slug=?", (slug,)).fetchone()
+    return dict(fila) if fila else {"en_sus_palabras": "", "ahora": "", "visible": 1, "actualizado_utc": None}
+
+
+@app.get("/equipo/<slug>/")
+def perfil(slug):
+    persona = contenido.PERSONAS.get(slug)
+    if not persona:
+        abort(404)
+    propio = leer_perfil(slug)
+    if not propio["visible"]:
+        propio = {"en_sus_palabras": "", "ahora": "", "actualizado_utc": None}
+    return render_template("perfil.html", slug=slug, persona=persona, propio=propio, en_perfil=True)
 
 
 @app.get("/privacidad/")
@@ -294,7 +318,10 @@ def ingresar():
             session.permanent = True
             session["usuario"] = usuario
             session["rol"] = datos.get("rol", "lector")
+            session["perfil"] = datos.get("perfil")
             auditar("ingreso", usuario=usuario)
+            if session["rol"] == "aliada":
+                return redirect(url_for("editar_perfil", slug=session["perfil"]))
             return redirect(url_for("panel"))
         auditar("ingreso_fallido", detalle=usuario, usuario="-")
         error = "Usuario o contraseña incorrectos."
@@ -313,6 +340,8 @@ def salir():
 @app.get("/admin/")
 @requiere_sesion()
 def panel():
+    if session.get("rol") == "aliada":
+        return redirect(url_for("editar_perfil", slug=session.get("perfil")))
     with conexion() as con:
         por_estado = {r["estado"]: r["n"] for r in con.execute("SELECT estado, COUNT(*) n FROM documentos GROUP BY estado")}
         mensajes = con.execute("SELECT COUNT(*) FROM contactos").fetchone()[0]
@@ -341,7 +370,7 @@ def vigencias(con):
 
 
 @app.get("/admin/transparencia/")
-@requiere_sesion()
+@requiere_sesion(*GESTION)
 def transparencia():
     vig = request.args.get("vigencia", type=int)
     with conexion() as con:
@@ -357,7 +386,7 @@ def transparencia():
 
 
 @app.get("/admin/transparencia/rte/")
-@requiere_sesion()
+@requiere_sesion(*GESTION)
 def rte():
     with conexion() as con:
         por_categoria = {}
@@ -367,7 +396,7 @@ def rte():
 
 
 @app.get("/admin/documentos/")
-@requiere_sesion()
+@requiere_sesion(*GESTION)
 def documentos():
     with conexion() as con:
         docs = documentos_por(con)
@@ -378,7 +407,7 @@ def documentos():
 
 
 @app.post("/admin/documentos/")
-@requiere_sesion(rol="admin")
+@requiere_sesion("admin")
 def subir_documento():
     validar_csrf()
     archivo = request.files.get("archivo")
@@ -423,7 +452,7 @@ def subir_documento():
 
 
 @app.post("/admin/documentos/<int:doc_id>/estado")
-@requiere_sesion(rol="admin")
+@requiere_sesion("admin")
 def cambiar_estado(doc_id):
     validar_csrf()
     estado = request.form.get("estado")
@@ -443,7 +472,7 @@ def cambiar_estado(doc_id):
 
 
 @app.get("/admin/documentos/<int:doc_id>/descargar")
-@requiere_sesion()
+@requiere_sesion(*GESTION)
 def descargar(doc_id):
     with conexion() as con:
         doc = con.execute("SELECT * FROM documentos WHERE id=?", (doc_id,)).fetchone()
@@ -456,8 +485,47 @@ def descargar(doc_id):
     return send_file(ruta, mimetype="application/pdf", as_attachment=False, download_name=ruta.name)
 
 
+def puede_editar(slug):
+    return session.get("rol") == "admin" or (session.get("rol") == "aliada" and session.get("perfil") == slug)
+
+
+@app.route("/admin/perfil/<slug>/", methods=["GET", "POST"])
+@requiere_sesion("admin", "aliada")
+def editar_perfil(slug):
+    persona = contenido.PERSONAS.get(slug)
+    if not persona or not puede_editar(slug):
+        abort(404)
+    guardado = False
+    if request.method == "POST":
+        validar_csrf()
+        palabras = request.form.get("en_sus_palabras", "").replace("\r\n", "\n").strip()[: contenido.MAX_PALABRAS]
+        ahora_txt = request.form.get("ahora", "").replace("\r\n", "\n").strip()[: contenido.MAX_AHORA]
+        visible = 1 if request.form.get("visible") == "si" else 0
+        with conexion() as con:
+            con.execute(
+                "INSERT INTO perfiles (slug, en_sus_palabras, ahora, visible, actualizado_utc, actualizado_por)"
+                " VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(slug) DO UPDATE SET en_sus_palabras=excluded.en_sus_palabras,"
+                " ahora=excluded.ahora, visible=excluded.visible, actualizado_utc=excluded.actualizado_utc,"
+                " actualizado_por=excluded.actualizado_por",
+                (slug, palabras, ahora_txt, visible, ahora(), session["usuario"]),
+            )
+        auditar("perfil", f"{slug}: {len(palabras)} + {len(ahora_txt)} caracteres, visible={visible}")
+        guardado = True
+    return render_template(
+        "admin/perfil.html", slug=slug, persona=persona, propio=leer_perfil(slug), guardado=guardado,
+        max_palabras=contenido.MAX_PALABRAS, max_ahora=contenido.MAX_AHORA,
+    )
+
+
+@app.get("/admin/perfiles/")
+@requiere_sesion("admin")
+def perfiles():
+    return render_template("admin/perfiles.html", personas=contenido.PERSONAS,
+                           propios={s: leer_perfil(s) for s in contenido.PERSONAS})
+
+
 @app.get("/admin/mensajes/")
-@requiere_sesion(rol="admin")
+@requiere_sesion("admin")
 def mensajes():
     with conexion() as con:
         filas = con.execute("SELECT * FROM contactos ORDER BY id DESC LIMIT 500").fetchall()
@@ -465,7 +533,7 @@ def mensajes():
 
 
 @app.get("/admin/auditoria/")
-@requiere_sesion(rol="admin")
+@requiere_sesion("admin")
 def auditoria():
     with conexion() as con:
         filas = con.execute("SELECT * FROM auditoria ORDER BY id DESC LIMIT 300").fetchall()
@@ -473,7 +541,7 @@ def auditoria():
 
 
 @app.get("/admin/respaldo.zip")
-@requiere_sesion(rol="admin")
+@requiere_sesion("admin")
 def respaldo():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

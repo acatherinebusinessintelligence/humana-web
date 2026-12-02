@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% set seccion = "perfil" %}
+{% block titulo %}Perfil de {{ persona.nombre }}{% endblock %}
+{% block contenido %}
+    <h1>{% if rol_actual == 'aliada' %}Mi perfil{% else %}Perfil de {{ persona.nombre }}{% endif %}</h1>
+    <p class="h-secundario">Lo que escribas aquí aparece en tu página pública: <a href="/equipo/{{ slug }}/" target="_blank" rel="noopener">/equipo/{{ slug }}/</a>. La tarjeta con tus datos y credenciales la mantiene el equipo de HUMANA; si quieres cambiar algo de ella, escríbele a Alejandra.</p>
+    {% if guardado %}<p class="a-alerta" role="status">Cambios guardados y publicados en tu perfil.</p>{% endif %}
+
+    <form method="post" class="h-card a-bloque a-form">
+      <input type="hidden" name="csrf" value="{{ token_csrf() }}">
+      <div class="h-campo">
+        <label for="en_sus_palabras">Lo que hago, en tus palabras</label>
+        <p class="a-ayuda" id="ayuda-palabras">Cuenta qué haces, con quién trabajas y qué te mueve. Deja una línea en blanco entre párrafos. Máximo {{ max_palabras }} caracteres.</p>
+        <textarea id="en_sus_palabras" name="en_sus_palabras" rows="10" maxlength="{{ max_palabras }}" aria-describedby="ayuda-palabras">{{ propio.en_sus_palabras or '' }}</textarea>
+      </div>
+      <div class="h-campo">
+        <label for="ahora">En qué estoy trabajando ahora (opcional)</label>
+        <p class="a-ayuda" id="ayuda-ahora">Un proyecto, curso, investigación o evento actual. Máximo {{ max_ahora }} caracteres.</p>
+        <textarea id="ahora" name="ahora" rows="4" maxlength="{{ max_ahora }}" aria-describedby="ayuda-ahora">{{ propio.ahora or '' }}</textarea>
+      </div>
+      <div class="h-check">
+        <input id="visible" name="visible" type="checkbox" value="si" {% if propio.visible %}checked{% endif %}>
+        <label for="visible">Mostrar estos textos en mi perfil público</label>
+      </div>
+      <div><button class="h-btn" type="submit">Guardar y publicar</button></div>
+      {% if propio.actualizado_utc %}<p class="a-nota">Última actualización: {{ propio.actualizado_utc[:16].replace('T', ' ') }} (UTC) por {{ propio.actualizado_por }}.</p>{% endif %}
+    </form>
+{% endblock %}

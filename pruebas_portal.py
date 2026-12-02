@@ -20,6 +20,7 @@ with open(os.path.join(TMP, "usuarios.json"), "w") as f:
     json.dump({
         "alejandra": {"rol": "admin", "hash": generate_password_hash("clave-admin-segura")},
         "contador": {"rol": "lector", "hash": generate_password_hash("clave-lector-segura")},
+        "carolina": {"rol": "aliada", "perfil": "carolina-medina", "hash": generate_password_hash("clave-aliada-segura")},
     }, f)
 
 import flask_app  # noqa: E402
@@ -149,6 +150,59 @@ class Privado(unittest.TestCase):
         r = self.c.post("/admin/documentos/", data={"csrf": t, "titulo": "x", "categoria": "otros", "vigencia": "2026",
                                                     "archivo": (io.BytesIO(PDF), "x.pdf")}, content_type="multipart/form-data")
         self.assertEqual(r.status_code, 403)
+
+
+class Perfiles(unittest.TestCase):
+    def setUp(self):
+        flask_app._marcas.clear()
+        self.c = flask_app.app.test_client()
+
+    def test_paginas_de_perfil(self):
+        for slug in ["alejandra-montana", "carolina-medina", "martha-flores"]:
+            self.assertEqual(self.c.get(f"/equipo/{slug}/").status_code, 200, slug)
+        self.assertEqual(self.c.get("/equipo/otra-persona/").status_code, 404)
+        inicio = self.c.get("/").get_data(as_text=True)
+        self.assertEqual(inicio.count("Ver perfil completo"), 3)
+        self.assertIn("Metodología de <strong>Carolina Medina</strong>", inicio)
+        carolina = self.c.get("/equipo/carolina-medina/").get_data(as_text=True)
+        self.assertIn('id="metodologia"', carolina)
+        self.assertIn("Rendición de cuentas", carolina)
+        self.assertNotIn("Ver perfil completo", carolina)
+        self.assertNotIn('id="metodologia"', self.c.get("/equipo/martha-flores/").get_data(as_text=True))
+        self.assertIn("/equipo/carolina-medina/", self.c.get("/fundacion/").get_data(as_text=True))
+
+    def test_aliada_edita_solo_su_perfil(self):
+        r = ingresar(self.c, "carolina", "clave-aliada-segura")
+        self.assertEqual(r.headers["Location"], "/admin/perfil/carolina-medina/")
+        self.assertEqual(self.c.get("/admin/").headers["Location"], "/admin/perfil/carolina-medina/")
+        for url in ["/admin/transparencia/", "/admin/transparencia/rte/", "/admin/documentos/",
+                    "/admin/mensajes/", "/admin/perfiles/", "/admin/respaldo.zip"]:
+            self.assertEqual(self.c.get(url).status_code, 403, url)
+        self.assertEqual(self.c.get("/admin/perfil/martha-flores/").status_code, 404)
+        t = csrf(self.c, "/admin/perfil/carolina-medina/")
+        self.assertEqual(self.c.post("/admin/perfil/martha-flores/", data={"csrf": t, "en_sus_palabras": "x"}).status_code, 404)
+        texto = "Trabajo en gobernanza global.\n\n<script>alert(1)</script>"
+        r = self.c.post("/admin/perfil/carolina-medina/", data={"csrf": t, "en_sus_palabras": texto, "ahora": "Curso nuevo", "visible": "si"})
+        self.assertIn("Cambios guardados", r.get_data(as_text=True))
+        publica = self.c.get("/equipo/carolina-medina/").get_data(as_text=True)
+        self.assertIn("Trabajo en gobernanza global.", publica)
+        self.assertIn("Curso nuevo", publica)
+        self.assertNotIn("<script>alert(1)</script>", publica)
+        self.assertIn("&lt;script&gt;", publica)
+        # ocultar
+        self.c.post("/admin/perfil/carolina-medina/", data={"csrf": t, "en_sus_palabras": texto, "ahora": ""})
+        self.assertNotIn("Trabajo en gobernanza global.", self.c.get("/equipo/carolina-medina/").get_data(as_text=True))
+
+    def test_admin_edita_cualquier_perfil(self):
+        ingresar(self.c, "alejandra", "clave-admin-segura")
+        self.assertEqual(self.c.get("/admin/perfiles/").status_code, 200)
+        t = csrf(self.c, "/admin/perfil/martha-flores/")
+        self.c.post("/admin/perfil/martha-flores/", data={"csrf": t, "en_sus_palabras": "Formo equipos en valores.", "visible": "si"})
+        self.assertIn("Formo equipos en valores.", self.c.get("/equipo/martha-flores/").get_data(as_text=True))
+
+    def test_lector_no_edita_perfiles(self):
+        ingresar(self.c, "contador", "clave-lector-segura")
+        self.assertEqual(self.c.get("/admin/perfil/carolina-medina/").status_code, 403)
 
 
 if __name__ == "__main__":

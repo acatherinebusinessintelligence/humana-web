@@ -63,3 +63,6 @@
 @media (max-width: 860px) {
   .a-dos, .a-form--grilla { grid-template-columns: 1fr; }
 }
+.a-ayuda { margin: 0; font-size: 14px; color: var(--h-piedra); }
+.a-form textarea { font: inherit; font-size: 16px; color: var(--h-tinta); background: var(--h-blanco); border: 1.5px solid rgba(74, 63, 99, 0.35); border-radius: var(--h-radio-sm); padding: 12px 14px; resize: vertical; line-height: 1.55; }
+code { font-size: 13px; background: var(--h-hueso); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }

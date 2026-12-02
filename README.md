@@ -30,7 +30,7 @@ Cuando una versión se aprueba, se lleva de `interno/web-v2` a `origin/main` y e
 
 ## Páginas
 
-- **Públicas:** `/` · `/fundacion/` · `/investigacion/` · `/privacidad/`
+- **Públicas:** `/` · `/fundacion/` · `/investigacion/` · `/privacidad/` · perfiles `/equipo/alejandra-montana/`, `/equipo/carolina-medina/` (con su sello RESPETO), `/equipo/martha-flores/`
 - **Privadas** (requieren sesión; sin ella responden 404): `/admin/` · `/admin/transparencia/` ·
   `/admin/transparencia/rte/` · `/admin/documentos/` · `/admin/mensajes/` · `/admin/auditoria/` · `/admin/respaldo.zip`
 - **Ingreso al panel:** `/admin/ingresar` (no está enlazado desde el sitio: guárdalo en favoritos)
@@ -54,11 +54,16 @@ En una consola Bash de PythonAnywhere:
 ```bash
 python3 ~/humana-web/gestionar_usuarios.py crear alejandra --rol admin
 python3 ~/humana-web/gestionar_usuarios.py crear contador --rol lector
+python3 ~/humana-web/gestionar_usuarios.py crear carolina --rol aliada --perfil carolina-medina
+python3 ~/humana-web/gestionar_usuarios.py crear martha --rol aliada --perfil martha-flores
 python3 ~/humana-web/gestionar_usuarios.py listar
 ```
 
 - `admin`: ve todo, sube documentos, cambia estados, lee mensajes y descarga el respaldo.
 - `lector`: solo consulta transparencia, RTE y documentos. Pensado para el contador.
+- `aliada`: solo edita los textos "Lo que hago" y "En qué estoy trabajando ahora" de su propio perfil.
+  Se crea con `crear carolina --rol aliada --perfil carolina-medina`. La tarjeta con credenciales
+  está en `templates/personas/<perfil>.html` y la mantiene la administradora.
 
 ## Publicar en PythonAnywhere
 

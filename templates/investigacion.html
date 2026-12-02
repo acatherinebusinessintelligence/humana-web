@@ -56,7 +56,7 @@
             </dl>
             <div class="h-enlaces">
               {% for texto, url in f.enlaces %}
-              <a href="{{ url }}" target="_blank" rel="noopener">{{ texto }}<span class="h-salto-texto"> (abre en otra pestaña)</span></a>
+              {% if url.startswith('http') %}<a href="{{ url }}" target="_blank" rel="noopener">{{ texto }}<span class="h-salto-texto"> (abre en otra pestaña)</span></a>{% else %}<a href="{{ url }}">{{ texto }}</a>{% endif %}
               {% endfor %}
             </div>
           </article>

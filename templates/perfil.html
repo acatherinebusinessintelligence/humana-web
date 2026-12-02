@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% set seccion = "equipo" %}
+{% block titulo %}{{ persona.nombre }} · Fundación HUMANA IA{% endblock %}
+{% block descripcion %}{{ persona.nombre }}, {{ persona.papel|lower }} de la Fundación HUMANA IA.{% endblock %}
+{% block contenido %}
+    <section class="h-seccion h-seccion--bruma h-perfil">
+      <div class="h-contenedor">
+        <nav class="h-migas" aria-label="Ruta de navegación"><a href="/">Inicio</a> <span aria-hidden="true">/</span> <a href="/#{{ 'equipo' if slug == 'alejandra-montana' else 'alianzas' }}">Equipo</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ persona.nombre }}</span></nav>
+        <p class="h-eyebrow">{{ persona.papel }}</p>
+        {% include "personas/" ~ slug ~ ".html" %}
+      </div>
+    </section>
+
+    {% if propio.en_sus_palabras or propio.ahora %}
+    <section class="h-seccion" aria-labelledby="t-palabras">
+      <div class="h-contenedor h-perfil__propio">
+        {% if propio.en_sus_palabras %}
+        <p class="h-eyebrow">En sus palabras</p>
+        <h2 id="t-palabras">Lo que hago</h2>
+        <div class="h-texto-propio">{% for parrafo in propio.en_sus_palabras.split('\n\n') %}<p>{{ parrafo }}</p>{% endfor %}</div>
+        {% endif %}
+        {% if propio.ahora %}
+        <div class="h-card h-card--bruma h-ahora">
+          <p class="h-eyebrow">En qué estoy trabajando ahora</p>
+          <div class="h-texto-propio">{% for parrafo in propio.ahora.split('\n\n') %}<p>{{ parrafo }}</p>{% endfor %}</div>
+        </div>
+        {% endif %}
+        {% if propio.actualizado_utc %}<p class="h-secundario h-pequeno">Actualizado el {{ propio.actualizado_utc[:10] }}.</p>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if persona.metodologia == 'respeto' %}
+    <section class="h-seccion h-seccion--bruma" id="metodologia" aria-label="Metodología">
+      <div class="h-contenedor">
+        <div class="h-cabecera">
+          <p class="h-eyebrow">Su metodología</p>
+          <h2>El sello RESPETO</h2>
+          <p>El framework Respeto de HUMANA parte de esta metodología de Carolina Medina.</p>
+        </div>
+        {% include "personas/_respeto.html" %}
+      </div>
+    </section>
+    {% endif %}
+
+    <section class="h-seccion h-principio">
+      <div class="h-contenedor">
+        <div class="h-acciones h-acciones--centro">
+          <a class="h-btn h-btn--sec" href="/#alianzas">Ver todo el equipo</a>
+          <a class="h-btn" href="/#contacto">Hablemos</a>
+        </div>
+      </div>
+    </section>
+{% endblock %}

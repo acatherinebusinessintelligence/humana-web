@@ -19,18 +19,23 @@
       {% if usuario_actual %}
       <nav class="a-nav" aria-label="Panel">
         {% set s = seccion|default('') %}
+        {% if rol_actual == 'aliada' %}
+        <a href="/admin/" {% if s=='perfil' %}aria-current="page"{% endif %}>Mi perfil</a>
+        {% else %}
         <a href="/admin/" {% if s=='panel' %}aria-current="page"{% endif %}>Inicio</a>
         <a href="/admin/transparencia/" {% if s=='transparencia' %}aria-current="page"{% endif %}>Transparencia</a>
         <a href="/admin/transparencia/rte/" {% if s=='rte' %}aria-current="page"{% endif %}>RTE</a>
         <a href="/admin/documentos/" {% if s=='documentos' %}aria-current="page"{% endif %}>Documentos</a>
+        {% endif %}
         {% if rol_actual == 'admin' %}
+        <a href="/admin/perfiles/" {% if s in ('perfiles', 'perfil') %}aria-current="page"{% endif %}>Perfiles</a>
         <a href="/admin/mensajes/" {% if s=='mensajes' %}aria-current="page"{% endif %}>Mensajes</a>
         <a href="/admin/auditoria/" {% if s=='auditoria' %}aria-current="page"{% endif %}>Auditoría</a>
         {% endif %}
       </nav>
       <form class="a-salir" method="post" action="/admin/salir">
         <input type="hidden" name="csrf" value="{{ token_csrf() }}">
-        <span>{{ usuario_actual }} · {{ 'administradora' if rol_actual == 'admin' else 'solo lectura' }}</span>
+        <span>{{ usuario_actual }} · {{ {'admin': 'administradora', 'lector': 'solo lectura', 'aliada': 'aliada'}[rol_actual] }}</span>
         <button type="submit" class="a-btn-texto">Salir</button>
       </form>
       {% endif %}

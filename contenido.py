@@ -55,6 +55,26 @@ FICHAS = [
             ("Abrir la herramienta", "https://acatherinebusinessintelligence.github.io/Love-Audit-AI/"),
         ],
     },
+    {
+        "categoria": "publicaciones",
+        "tipo": "Framework metodológico",
+        "titulo": "Sello RESPETO: siete señales para confiar en una IA",
+        "autores": "Carolina Medina",
+        "afiliaciones": None,
+        "resumen": (
+            "Siete señales para saber si una IA que ya está en uso merece confianza: Rendición de cuentas, "
+            "Equidad, Supervisión humana, Privacidad, Explicabilidad, Transparencia y Orientación a las personas. "
+            "Construido a partir de las recomendaciones de la UNESCO y la OCDE y del Reglamento de IA de la "
+            "Unión Europea, para revisar una IA en todo su ciclo de vida."
+        ),
+        "fecha": None,
+        "doi": None,
+        "financiacion": None,
+        "licencia": None,
+        "enlaces": [
+            ("Ver el sello RESPETO", "/equipo/carolina-medina/#metodologia"),
+        ],
+    },
 ]
 
 # Matriz de información del Régimen Tributario Especial (solo visible en el panel privado).
@@ -91,3 +111,15 @@ CATEGORIAS_DOC = [
 ]
 
 ESTADOS_DOC = ["borrador", "validado", "publicado", "archivado"]
+
+# Perfiles individuales (/equipo/<slug>/). La tarjeta de cada persona está en templates/personas/<slug>.html.
+# "metodologia" indica un bloque adicional que se muestra en su perfil.
+PERSONAS = {
+    "alejandra-montana": {"nombre": "Alejandra Montaña", "papel": "Fundadora y representante legal", "metodologia": None},
+    "carolina-medina": {"nombre": "Carolina Medina", "papel": "Aliada estratégica", "metodologia": "respeto"},
+    "martha-flores": {"nombre": "Martha Flores", "papel": "Aliada estratégica", "metodologia": None},
+}
+
+# Límites de los textos que cada persona escribe desde el panel.
+MAX_PALABRAS = 3000
+MAX_AHORA = 1500

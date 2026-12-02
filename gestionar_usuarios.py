@@ -3,6 +3,8 @@
 Uso en una consola Bash de PythonAnywhere:
     python3 ~/humana-web/gestionar_usuarios.py crear alejandra --rol admin
     python3 ~/humana-web/gestionar_usuarios.py crear contador --rol lector
+    python3 ~/humana-web/gestionar_usuarios.py crear carolina --rol aliada --perfil carolina-medina
+    python3 ~/humana-web/gestionar_usuarios.py crear martha --rol aliada --perfil martha-flores
     python3 ~/humana-web/gestionar_usuarios.py clave alejandra        # cambiar contraseña
     python3 ~/humana-web/gestionar_usuarios.py listar
     python3 ~/humana-web/gestionar_usuarios.py borrar contador
@@ -10,6 +12,7 @@ Uso en una consola Bash de PythonAnywhere:
 Roles:
     admin   ve todo, sube documentos, cambia estados, lee mensajes, descarga el respaldo
     lector  solo consulta transparencia, RTE y documentos (pensado para el contador)
+    aliada  solo edita los textos de su propio perfil público (/equipo/<perfil>/)
 
 Las contraseñas se guardan cifradas en ~/humana-datos/usuarios.json; nunca en el repositorio.
 """
@@ -52,7 +55,8 @@ def main():
     sub = p.add_subparsers(dest="orden", required=True)
     c = sub.add_parser("crear")
     c.add_argument("usuario")
-    c.add_argument("--rol", choices=["admin", "lector"], required=True)
+    c.add_argument("--rol", choices=["admin", "lector", "aliada"], required=True)
+    c.add_argument("--perfil", help="Solo para aliadas: carolina-medina, martha-flores o alejandra-montana")
     sub.add_parser("listar")
     b = sub.add_parser("borrar")
     b.add_argument("usuario")
@@ -68,7 +72,14 @@ def main():
     if a.orden == "crear":
         if nombre in usuarios:
             sys.exit(f"'{nombre}' ya existe. Para cambiar su contraseña usa: clave {nombre}")
-        usuarios[nombre] = {"rol": a.rol, "hash": pedir_clave()}
+        datos = {"rol": a.rol}
+        if a.rol == "aliada":
+            perfiles = ("alejandra-montana", "carolina-medina", "martha-flores")
+            if a.perfil not in perfiles:
+                sys.exit("Indica el perfil de la aliada con --perfil: " + ", ".join(perfiles))
+            datos["perfil"] = a.perfil
+        datos["hash"] = pedir_clave()
+        usuarios[nombre] = datos
         guardar(usuarios)
         print(f"Usuario '{nombre}' creado con rol {a.rol}.")
     elif a.orden == "clave":
@@ -86,7 +97,7 @@ def main():
         if not usuarios:
             print("No hay usuarios. Crea el primero con: crear <usuario> --rol admin")
         for u, d in sorted(usuarios.items()):
-            print(f"{u:20} {d['rol']}")
+            print(f"{u:20} {d['rol']:8} {d.get('perfil', '')}")
 
 
 if __name__ == "__main__":
