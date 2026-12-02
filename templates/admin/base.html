@@ -35,7 +35,7 @@
       </nav>
       <form class="a-salir" method="post" action="/admin/salir">
         <input type="hidden" name="csrf" value="{{ token_csrf() }}">
-        <span>{{ usuario_actual }} · {{ {'admin': 'administradora', 'lector': 'solo lectura', 'aliada': 'aliada'}[rol_actual] }}</span>
+        <span>{{ usuario_actual }} · {{ {'admin': 'administradora', 'lector': 'solo lectura', 'aliada': 'edición de perfil'}[rol_actual] }}</span>
         <button type="submit" class="a-btn-texto">Salir</button>
       </form>
       {% endif %}

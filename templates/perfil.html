@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% set seccion = "equipo" %}
 {% block titulo %}{{ persona.nombre }} · Fundación HUMANA IA{% endblock %}
-{% block descripcion %}{{ persona.nombre }}, {{ persona.papel|lower }} de la Fundación HUMANA IA.{% endblock %}
+{% block descripcion %}{{ persona.nombre }} · {{ persona.papel }}.{% endblock %}
 {% block contenido %}
     <section class="h-seccion h-seccion--bruma h-perfil">
       <div class="h-contenedor">
-        <nav class="h-migas" aria-label="Ruta de navegación"><a href="/">Inicio</a> <span aria-hidden="true">/</span> <a href="/#{{ 'equipo' if slug == 'alejandra-montana' else 'alianzas' }}">Equipo</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ persona.nombre }}</span></nav>
+        <nav class="h-migas" aria-label="Ruta de navegación"><a href="/">Inicio</a> <span aria-hidden="true">/</span> <a href="/#{{ 'alianzas' if slug == 'martha-flores' else 'equipo' }}">Equipo</a> <span aria-hidden="true">/</span> <span aria-current="page">{{ persona.nombre }}</span></nav>
         <p class="h-eyebrow">{{ persona.papel }}</p>
         {% include "personas/" ~ slug ~ ".html" %}
       </div>
@@ -46,7 +46,7 @@
     <section class="h-seccion h-principio">
       <div class="h-contenedor">
         <div class="h-acciones h-acciones--centro">
-          <a class="h-btn h-btn--sec" href="/#alianzas">Ver todo el equipo</a>
+          <a class="h-btn h-btn--sec" href="/#equipo">Ver todo el equipo</a>
           <a class="h-btn" href="/#contacto">Hablemos</a>
         </div>
       </div>

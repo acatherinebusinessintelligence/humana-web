@@ -51,7 +51,9 @@ class Publico(unittest.TestCase):
         inicio = self.c.get("/").get_data(as_text=True)
         self.assertIn("Fundación HUMANA IA", inicio)
         self.assertIn("Fundadora y representante legal", inicio)
-        self.assertEqual(inicio.count("Aliada estratégica"), 2)
+        self.assertEqual(inicio.count("Cocreadora de HUMANA"), 2)
+        self.assertEqual(inicio.count("Aliada estratégica"), 1)
+        self.assertIn("Equipo fundador del proyecto", inicio)
         self.assertNotIn("/admin", inicio)  # ningún enlace público al panel
         self.assertIn("En constitución", self.c.get("/fundacion/").get_data(as_text=True))
         self.assertIn("10.5281/zenodo.22285253", self.c.get("/investigacion/").get_data(as_text=True))

@@ -115,8 +115,8 @@ ESTADOS_DOC = ["borrador", "validado", "publicado", "archivado"]
 # Perfiles individuales (/equipo/<slug>/). La tarjeta de cada persona está en templates/personas/<slug>.html.
 # "metodologia" indica un bloque adicional que se muestra en su perfil.
 PERSONAS = {
-    "alejandra-montana": {"nombre": "Alejandra Montaña", "papel": "Fundadora y representante legal", "metodologia": None},
-    "carolina-medina": {"nombre": "Carolina Medina", "papel": "Aliada estratégica", "metodologia": "respeto"},
+    "alejandra-montana": {"nombre": "Alejandra Montaña", "papel": "Cocreadora de HUMANA · Fundadora y representante legal", "metodologia": None},
+    "carolina-medina": {"nombre": "Carolina Medina", "papel": "Cocreadora de HUMANA", "metodologia": "respeto"},
     "martha-flores": {"nombre": "Martha Flores", "papel": "Aliada estratégica", "metodologia": None},
 }
 
