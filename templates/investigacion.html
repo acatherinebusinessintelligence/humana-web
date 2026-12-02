@@ -38,7 +38,7 @@
         <div class="h-cabecera">
           <p class="h-eyebrow">Fichas</p>
           <h2 id="t-fichas">Publicaciones y herramientas</h2>
-          <p>Cada ficha indica autoría, afiliación, fecha, identificador y licencia. Las investigaciones realizadas con universidades u otras instituciones conservan sus autorías, afiliaciones y derechos de propiedad intelectual.</p>
+          <p>Cada ficha indica la autoría y, cuando aplica, afiliación, fecha, identificador, financiación y licencia. Las investigaciones realizadas con universidades u otras instituciones conservan sus autorías, afiliaciones y derechos de propiedad intelectual.</p>
         </div>
         <div class="h-pila">
           {% for f in fichas %}
@@ -48,11 +48,11 @@
             <p>{{ f.resumen }}</p>
             <dl class="h-ficha__datos">
               <div><dt>Autoría</dt><dd>{{ f.autores }}</dd></div>
-              <div><dt>Afiliación</dt><dd>{{ f.afiliaciones or 'Por confirmar' }}</dd></div>
-              <div><dt>Fecha</dt><dd>{{ f.fecha or 'Por confirmar' }}</dd></div>
-              <div><dt>DOI</dt><dd>{% if f.doi %}<a href="https://doi.org/{{ f.doi }}" target="_blank" rel="noopener">{{ f.doi }}</a>{% else %}No aplica{% endif %}</dd></div>
-              <div><dt>Financiación</dt><dd>{{ f.financiacion or 'Por confirmar' }}</dd></div>
-              <div><dt>Licencia</dt><dd>{{ f.licencia or 'Por confirmar' }}</dd></div>
+              {% if f.afiliaciones %}<div><dt>Afiliación</dt><dd>{{ f.afiliaciones }}</dd></div>{% endif %}
+              {% if f.fecha %}<div><dt>Fecha</dt><dd>{{ f.fecha }}</dd></div>{% endif %}
+              {% if f.doi %}<div><dt>DOI</dt><dd><a href="https://doi.org/{{ f.doi }}" target="_blank" rel="noopener">{{ f.doi }}</a></dd></div>{% endif %}
+              {% if f.financiacion %}<div><dt>Financiación</dt><dd>{{ f.financiacion }}</dd></div>{% endif %}
+              {% if f.licencia %}<div><dt>Licencia</dt><dd>{{ f.licencia }}</dd></div>{% endif %}
             </dl>
             <div class="h-enlaces">
               {% for texto, url in f.enlaces %}
