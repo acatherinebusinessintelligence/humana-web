@@ -273,3 +273,61 @@ p { margin: 0 0 1em; }
   .h-aliada { grid-template-columns: 1fr; gap: 24px; }
   .h-aliada__foto { width: 120px; height: 120px; }
 }
+
+/* ---------- v2: portal institucional ---------- */
+.h-marca { display: inline-flex; align-items: center; gap: 14px; text-decoration: none; }
+.h-marca:hover { text-decoration: none; }
+.h-marca__nombre {
+  padding-left: 14px; border-left: 1px solid rgba(34, 26, 51, 0.18);
+  font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: var(--h-piedra); line-height: 1.2; max-width: 110px;
+}
+.h-nav ul a[aria-current="page"] { color: var(--h-jacaranda); box-shadow: inset 0 -2px 0 var(--h-jacaranda); }
+
+.h-estado { display: inline-flex; align-items: center; gap: 10px; margin: 20px 0 0; font-size: 15px; font-weight: 600; color: var(--h-tinta); }
+.h-estado__punto { width: 10px; height: 10px; border-radius: 50%; background: var(--h-arcilla); flex: none; }
+
+.h-hero--interna { padding: clamp(56px, 8vw, 112px) 24px clamp(48px, 7vw, 96px); }
+.h-hero--interna h1 { font-size: clamp(38px, 5vw, 60px); }
+
+.h-pila { display: grid; gap: 24px; }
+.h-acciones--centro { justify-content: center; }
+.h-centro-texto { max-width: 640px; margin: 0 auto; }
+.h-principio h2 { margin-top: 12px; }
+
+.h-principios { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+.h-principios li { display: grid; gap: 8px; padding: 24px; border-radius: var(--h-radio); background: var(--h-bruma); }
+.h-principios strong { color: var(--h-tinta); font-size: 18px; }
+.h-principios strong::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--h-arcilla); margin-bottom: 12px; }
+.h-principios span { font-size: 16px; }
+
+.h-tabla-envoltura { padding: 8px 32px; }
+.h-tabla { width: 100%; border-collapse: collapse; }
+.h-tabla th, .h-tabla td { text-align: left; padding: 16px 0; border-bottom: 1px solid rgba(34, 26, 51, 0.08); vertical-align: top; }
+.h-tabla tr:last-child th, .h-tabla tr:last-child td { border-bottom: 0; }
+.h-tabla th { width: 34%; color: var(--h-tinta); font-weight: 700; padding-right: 24px; }
+.h-etiqueta { display: inline-block; padding: 2px 12px; border-radius: var(--h-radio-pildora); font-size: 14px; font-weight: 700; margin-right: 6px; }
+.h-etiqueta--pendiente { background: var(--h-rosa-arcilla); color: var(--h-arcilla-profunda); }
+
+.h-categorias { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.h-categorias .h-card { display: flex; flex-direction: column; gap: 10px; }
+.h-categorias h3, .h-categorias p { margin: 0; }
+.h-categorias p { font-size: 16px; }
+.h-categorias a, .h-categorias .h-secundario { margin-top: auto; font-weight: 700; font-size: 15px; }
+
+.h-ficha { display: flex; flex-direction: column; gap: 14px; }
+.h-ficha h3, .h-ficha p { margin: 0; }
+.h-ficha__datos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 32px; margin: 8px 0 0; padding: 20px; background: var(--h-hueso); border-radius: var(--h-radio-sm); }
+.h-ficha__datos dt { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--h-piedra); }
+.h-ficha__datos dd { margin: 4px 0 0; color: var(--h-tinta); font-size: 16px; overflow-wrap: anywhere; }
+
+@media (max-width: 1000px) {
+  .h-principios { grid-template-columns: repeat(2, 1fr); }
+  .h-categorias, .h-ficha__datos { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .h-marca__nombre { display: none; }
+  .h-principios, .h-categorias, .h-ficha__datos { grid-template-columns: 1fr; }
+  .h-tabla-envoltura { padding: 4px 20px; }
+  .h-tabla th, .h-tabla td { display: block; width: auto; padding: 4px 0; border: 0; }
+  .h-tabla tr { display: block; padding: 12px 0; border-bottom: 1px solid rgba(34, 26, 51, 0.08); }
+}

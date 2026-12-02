@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% set seccion = "auditoria" %}
+{% block titulo %}Auditoría{% endblock %}
+{% block contenido %}
+    <h1>Registro de auditoría</h1>
+    <p class="h-secundario">Últimas 300 acciones: ingresos, subidas, cambios de estado, descargas y respaldos.</p>
+    <section class="h-card a-bloque">
+      {% if filas %}
+      <div class="a-tabla-env"><table class="a-tabla">
+        <thead><tr><th>Fecha (UTC)</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
+        <tbody>
+        {% for r in filas %}
+          <tr><td class="a-pequeno">{{ r.fecha_utc[:19].replace('T', ' ') }}</td><td>{{ r.usuario }}</td><td>{{ r.accion }}</td><td class="a-pequeno">{{ r.detalle }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+      <p class="a-vacio">Sin registros.</p>
+      {% endif %}
+    </section>
+{% endblock %}

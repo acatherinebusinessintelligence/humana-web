@@ -1,27 +1,45 @@
-"""HUMANA · aplicación web para PythonAnywhere.
+"""Fundación HUMANA IA · portal web para PythonAnywhere.
 
-Sirve el sitio estático y recibe el formulario de contacto, que se guarda en
-una base SQLite FUERA de la carpeta del sitio (por defecto ~/humana-datos/).
+Público:  /, /fundacion/, /investigacion/, /privacidad/, formulario POST /contacto
+Privado:  /admin/...  (transparencia, RTE, documentos, mensajes, auditoría, respaldo)
 
-Solo se publican las páginas y carpetas de la lista blanca: el código, la base
-de datos y los archivos internos del repositorio nunca se sirven.
+Todo lo privado vive FUERA del repositorio, en ~/humana-datos/ (o HUMANA_DATOS):
+    contactos.db      mensajes, documentos (metadatos) y auditoría
+    documentos/       los PDF, organizados por vigencia y categoría
+    usuarios.json     usuarios del panel con contraseñas cifradas (gestionar_usuarios.py)
+    clave_secreta     clave de sesión generada en el primer arranque
+
+Sin sesión iniciada, todas las rutas /admin/ responden 404 (salvo la de ingreso).
 """
 
+import hmac
+import io
+import json
 import os
 import re
+import secrets
 import sqlite3
 import time
-from datetime import datetime, timezone
-from html import escape
+import zipfile
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from functools import wraps
 from pathlib import Path
 
-from flask import Flask, abort, redirect, request, send_from_directory
+from flask import (Flask, abort, redirect, render_template, request,
+                   send_file, send_from_directory, session, url_for)
+from werkzeug.security import check_password_hash
+from werkzeug.utils import secure_filename
+
+import contenido
 
 RAIZ = Path(__file__).resolve().parent
 DATOS = Path(os.environ.get("HUMANA_DATOS", Path.home() / "humana-datos"))
 BASE = DATOS / "contactos.db"
+DOCS = DATOS / "documentos"
+USUARIOS = DATOS / "usuarios.json"
+DESARROLLO = os.environ.get("HUMANA_DEV") == "1"
 
-PAGINAS = {"index.html", "privacidad.html", "gracias.html"}
 CARPETAS = {"css", "logo", "img"}
 INTERESES = {
     "Cursos cortos certificados",
@@ -31,67 +49,186 @@ INTERESES = {
     "Alianzas e impacto social",
 }
 CORREO_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-LIMITE_POR_HORA = 5  # envíos por IP
+LIMITE_CONTACTO_HORA = 5
+LIMITE_INGRESO_15MIN = 5
+MAX_CONTACTO = 32 * 1024
+MAX_PDF = 20 * 1024 * 1024
+CATEGORIAS_DOC = {c[0]: c for c in contenido.CATEGORIAS_DOC}
 
-app = Flask(__name__, static_folder=None)
-app.config["MAX_CONTENT_LENGTH"] = 32 * 1024  # el formulario no necesita más
+
+def _clave_secreta():
+    DATOS.mkdir(parents=True, exist_ok=True)
+    f = DATOS / "clave_secreta"
+    if not f.exists():
+        f.write_text(secrets.token_hex(32))
+        os.chmod(f, 0o600)
+    return f.read_text().strip()
 
 
+app = Flask(__name__, static_folder=None, template_folder=str(RAIZ / "templates"))
+app.config.update(
+    SECRET_KEY=_clave_secreta(),
+    MAX_CONTENT_LENGTH=MAX_PDF + 64 * 1024,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=not DESARROLLO,
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+)
+
+
+# ---------------------------------------------------------------- base de datos
+
+@contextmanager
 def conexion():
+    """Abre la base, confirma los cambios al salir y SIEMPRE cierra la conexión."""
+    con = _abrir()
+    try:
+        with con:
+            yield con
+    finally:
+        con.close()
+
+
+def _abrir():
     DATOS.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(BASE)
-    con.execute(
+    con.row_factory = sqlite3.Row
+    con.executescript(
         """CREATE TABLE IF NOT EXISTS contactos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            fecha_utc TEXT NOT NULL,
-            nombre TEXT NOT NULL,
-            organizacion TEXT,
-            correo TEXT NOT NULL,
-            interes TEXT,
-            mensaje TEXT,
-            autorizacion INTEGER NOT NULL,
-            ip TEXT
-        )"""
+            id INTEGER PRIMARY KEY AUTOINCREMENT, fecha_utc TEXT NOT NULL, nombre TEXT NOT NULL,
+            organizacion TEXT, correo TEXT NOT NULL, interes TEXT, mensaje TEXT,
+            autorizacion INTEGER NOT NULL, ip TEXT);
+        CREATE TABLE IF NOT EXISTS documentos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, fecha_utc TEXT NOT NULL, vigencia INTEGER NOT NULL,
+            categoria TEXT NOT NULL, titulo TEXT NOT NULL, version INTEGER NOT NULL,
+            estado TEXT NOT NULL, archivo TEXT NOT NULL, tamano INTEGER NOT NULL,
+            subido_por TEXT NOT NULL, nota TEXT, publicado_utc TEXT);
+        CREATE TABLE IF NOT EXISTS auditoria (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, fecha_utc TEXT NOT NULL, usuario TEXT,
+            accion TEXT NOT NULL, detalle TEXT, ip TEXT);"""
     )
     return con
 
 
-_envios = {}  # ip -> marcas de tiempo (memoria del proceso; suficiente para spam básico)
+def ahora():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def demasiados_envios(ip):
-    ahora = time.time()
-    recientes = [t for t in _envios.get(ip, []) if ahora - t < 3600]
-    _envios[ip] = recientes
-    if len(recientes) >= LIMITE_POR_HORA:
+def ip_cliente():
+    return request.headers.get("X-Real-IP", request.remote_addr or "")
+
+
+def auditar(accion, detalle="", usuario=None):
+    with conexion() as con:
+        con.execute(
+            "INSERT INTO auditoria (fecha_utc, usuario, accion, detalle, ip) VALUES (?, ?, ?, ?, ?)",
+            (ahora(), usuario or session.get("usuario"), accion, detalle[:500], ip_cliente()),
+        )
+
+
+# ---------------------------------------------------------------- límites simples por IP
+
+_marcas = {}
+
+
+def excede_limite(clave, maximo, ventana):
+    t = time.time()
+    recientes = [m for m in _marcas.get(clave, []) if t - m < ventana]
+    _marcas[clave] = recientes
+    if len(recientes) >= maximo:
         return True
-    recientes.append(ahora)
+    recientes.append(t)
     return False
 
 
-def pagina_aviso(titulo, texto, codigo=400):
-    html = f"""<!DOCTYPE html><html lang="es-CO"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>{escape(titulo)} · HUMANA</title>
-<link rel="icon" href="/logo/humana-icono.svg" type="image/svg+xml">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/tokens.css"><link rel="stylesheet" href="/css/site.css"></head>
-<body><main class="h-seccion"><div class="h-contenedor h-legal">
-<a href="/"><img src="/logo/humana-logo-claro.svg" alt="HUMANA" width="140" height="30"></a>
-<h1 style="margin-top:48px">{escape(titulo)}</h1><p>{escape(texto)}</p>
-<p><a class="h-btn" href="/#contacto">Volver al formulario</a></p></div></main></body></html>"""
-    return html, codigo
+# ---------------------------------------------------------------- sesión y permisos
 
+def cargar_usuarios():
+    if not USUARIOS.exists():
+        return {}
+    return json.loads(USUARIOS.read_text())
+
+
+def token_csrf():
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_urlsafe(32)
+    return session["csrf"]
+
+
+app.jinja_env.globals["token_csrf"] = token_csrf
+
+
+def validar_csrf():
+    enviado = request.form.get("csrf", "")
+    if not enviado or not hmac.compare_digest(enviado, session.get("csrf", "")):
+        abort(400)
+
+
+def requiere_sesion(rol=None):
+    """Sin sesión: 404 (la ruta 'no existe'). Con sesión pero sin el rol pedido: 403."""
+    def decorador(f):
+        @wraps(f)
+        def envoltura(*args, **kwargs):
+            if "usuario" not in session:
+                abort(404)
+            if rol and session.get("rol") != rol:
+                abort(403)
+            return f(*args, **kwargs)
+        return envoltura
+    return decorador
+
+
+@app.context_processor
+def contexto_admin():
+    return {"usuario_actual": session.get("usuario"), "rol_actual": session.get("rol")}
+
+
+# ---------------------------------------------------------------- páginas públicas
 
 @app.get("/")
 def inicio():
-    return send_from_directory(RAIZ, "index.html")
+    return render_template("inicio.html")
 
 
-@app.get("/<pagina>")
-def pagina(pagina):
-    if pagina not in PAGINAS:
-        abort(404)
-    return send_from_directory(RAIZ, pagina)
+@app.get("/fundacion/")
+def fundacion():
+    return render_template("fundacion.html")
+
+
+@app.get("/investigacion/")
+def investigacion():
+    conteo = {}
+    for f in contenido.FICHAS:
+        conteo[f["categoria"]] = conteo.get(f["categoria"], 0) + 1
+    return render_template(
+        "investigacion.html", categorias=contenido.CATEGORIAS, fichas=contenido.FICHAS, conteo=conteo
+    )
+
+
+@app.get("/privacidad/")
+def privacidad():
+    return render_template("privacidad.html")
+
+
+@app.get("/gracias/")
+def gracias():
+    return render_template("gracias.html")
+
+
+# Direcciones de la versión anterior del sitio.
+@app.get("/index.html")
+def _viejo_inicio():
+    return redirect("/", code=301)
+
+
+@app.get("/privacidad.html")
+def _vieja_privacidad():
+    return redirect("/privacidad/", code=301)
+
+
+@app.get("/gracias.html")
+def _viejas_gracias():
+    return redirect("/gracias/", code=301)
 
 
 @app.get("/<carpeta>/<path:archivo>")
@@ -101,48 +238,267 @@ def estatico(carpeta, archivo):
     return send_from_directory(RAIZ / carpeta, archivo)
 
 
+def pagina_aviso(titulo, texto, codigo=400):
+    return render_template("aviso.html", titulo=titulo, texto=texto), codigo
+
+
 @app.post("/contacto")
 def contacto():
+    if (request.content_length or 0) > MAX_CONTACTO:
+        abort(413)
     f = request.form
-    # Campo trampa: invisible para personas, los robots lo llenan.
-    if f.get("sitio_web"):
-        return redirect("/gracias.html", code=303)
+    if f.get("sitio_web"):  # campo trampa
+        return redirect("/gracias/", code=303)
 
     nombre = f.get("nombre", "").strip()[:120]
     organizacion = f.get("organizacion", "").strip()[:160]
     correo = f.get("correo", "").strip()[:200]
     interes = f.get("interes", "").strip()
     mensaje = f.get("mensaje", "").strip()[:4000]
-    autorizacion = f.get("autorizacion") == "si"
 
     if not nombre or not CORREO_RE.match(correo):
         return pagina_aviso("Revisa tus datos", "Necesitamos tu nombre y un correo válido para responderte.")
-    if not autorizacion:
+    if f.get("autorizacion") != "si":
         return pagina_aviso(
             "Falta tu autorización",
             "Para responderte necesitamos que autorices el tratamiento de tus datos (Ley 1581 de 2012).",
         )
     if interes not in INTERESES:
         interes = ""
-
-    ip = request.headers.get("X-Real-IP", request.remote_addr or "")
-    if demasiados_envios(ip):
+    if excede_limite("contacto:" + ip_cliente(), LIMITE_CONTACTO_HORA, 3600):
         return pagina_aviso("Vamos más despacio", "Recibimos varios mensajes seguidos. Intenta de nuevo en una hora.", 429)
 
     with conexion() as con:
         con.execute(
             "INSERT INTO contactos (fecha_utc, nombre, organizacion, correo, interes, mensaje, autorizacion, ip)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (datetime.now(timezone.utc).isoformat(timespec="seconds"), nombre, organizacion, correo, interes, mensaje, 1, ip),
+            " VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
+            (ahora(), nombre, organizacion, correo, interes, mensaje, ip_cliente()),
         )
-    return redirect("/gracias.html", code=303)
+    return redirect("/gracias/", code=303)
 
+
+# ---------------------------------------------------------------- panel privado
+
+@app.route("/admin/ingresar", methods=["GET", "POST"])
+def ingresar():
+    error = None
+    if request.method == "POST":
+        validar_csrf()
+        if excede_limite("ingreso:" + ip_cliente(), LIMITE_INGRESO_15MIN, 900):
+            return render_template("admin/ingresar.html", error="Demasiados intentos. Espera 15 minutos."), 429
+        usuario = request.form.get("usuario", "").strip().lower()
+        clave = request.form.get("clave", "")
+        datos = cargar_usuarios().get(usuario)
+        if datos and check_password_hash(datos["hash"], clave):
+            session.clear()
+            session.permanent = True
+            session["usuario"] = usuario
+            session["rol"] = datos.get("rol", "lector")
+            auditar("ingreso", usuario=usuario)
+            return redirect(url_for("panel"))
+        auditar("ingreso_fallido", detalle=usuario, usuario="-")
+        error = "Usuario o contraseña incorrectos."
+    return render_template("admin/ingresar.html", error=error)
+
+
+@app.post("/admin/salir")
+@requiere_sesion()
+def salir():
+    validar_csrf()
+    auditar("salida")
+    session.clear()
+    return redirect("/")
+
+
+@app.get("/admin/")
+@requiere_sesion()
+def panel():
+    with conexion() as con:
+        por_estado = {r["estado"]: r["n"] for r in con.execute("SELECT estado, COUNT(*) n FROM documentos GROUP BY estado")}
+        mensajes = con.execute("SELECT COUNT(*) FROM contactos").fetchone()[0]
+        recientes = con.execute("SELECT * FROM documentos ORDER BY id DESC LIMIT 5").fetchall()
+        por_categoria = {r["categoria"]: r["n"] for r in con.execute(
+            "SELECT categoria, COUNT(*) n FROM documentos WHERE estado IN ('validado', 'publicado') GROUP BY categoria")}
+    pendientes_rte = [m for m in contenido.RTE_MATRIZ if not por_categoria.get(m[2])]
+    return render_template(
+        "admin/panel.html", por_estado=por_estado, mensajes=mensajes, recientes=recientes,
+        pendientes_rte=len(pendientes_rte), total_rte=len(contenido.RTE_MATRIZ), estados=contenido.ESTADOS_DOC,
+        categorias=CATEGORIAS_DOC,
+    )
+
+
+def documentos_por(con, vigencia=None):
+    sql, args = "SELECT * FROM documentos", []
+    if vigencia:
+        sql += " WHERE vigencia = ?"
+        args.append(vigencia)
+    sql += " ORDER BY vigencia DESC, categoria, titulo, version DESC"
+    return con.execute(sql, args).fetchall()
+
+
+def vigencias(con):
+    return [r[0] for r in con.execute("SELECT DISTINCT vigencia FROM documentos ORDER BY vigencia DESC")]
+
+
+@app.get("/admin/transparencia/")
+@requiere_sesion()
+def transparencia():
+    vig = request.args.get("vigencia", type=int)
+    with conexion() as con:
+        docs = documentos_por(con, vig)
+        lista_vig = vigencias(con)
+    agrupados = {c[0]: [] for c in contenido.CATEGORIAS_DOC}
+    for d in docs:
+        agrupados.setdefault(d["categoria"], []).append(d)
+    return render_template(
+        "admin/transparencia.html", categorias=contenido.CATEGORIAS_DOC, agrupados=agrupados,
+        vigencia=vig, vigencias=lista_vig,
+    )
+
+
+@app.get("/admin/transparencia/rte/")
+@requiere_sesion()
+def rte():
+    with conexion() as con:
+        por_categoria = {}
+        for d in con.execute("SELECT * FROM documentos WHERE estado != 'archivado' ORDER BY vigencia DESC, id DESC"):
+            por_categoria.setdefault(d["categoria"], []).append(d)
+    return render_template("admin/rte.html", matriz=contenido.RTE_MATRIZ, por_categoria=por_categoria, categorias=CATEGORIAS_DOC)
+
+
+@app.get("/admin/documentos/")
+@requiere_sesion()
+def documentos():
+    with conexion() as con:
+        docs = documentos_por(con)
+    return render_template(
+        "admin/documentos.html", docs=docs, categorias=contenido.CATEGORIAS_DOC, estados=contenido.ESTADOS_DOC,
+        anio=datetime.now().year, error=request.args.get("error"), ok=request.args.get("ok"),
+    )
+
+
+@app.post("/admin/documentos/")
+@requiere_sesion(rol="admin")
+def subir_documento():
+    validar_csrf()
+    archivo = request.files.get("archivo")
+    titulo = request.form.get("titulo", "").strip()[:200]
+    categoria = request.form.get("categoria", "")
+    nota = request.form.get("nota", "").strip()[:500]
+    try:
+        vigencia = int(request.form.get("vigencia", ""))
+    except ValueError:
+        vigencia = 0
+
+    def error(msg):
+        return redirect(url_for("documentos", error=msg), code=303)
+
+    if not titulo or categoria not in CATEGORIAS_DOC or not 2000 <= vigencia <= 2100:
+        return error("Revisa título, categoría y vigencia.")
+    if not archivo or not archivo.filename.lower().endswith(".pdf"):
+        return error("Solo se aceptan archivos PDF.")
+    datos = archivo.read()
+    if not datos.startswith(b"%PDF"):
+        return error("El archivo no parece un PDF válido.")
+
+    carpeta = DOCS / str(vigencia) / categoria
+    carpeta.mkdir(parents=True, exist_ok=True)
+    nombre = datetime.now().strftime("%Y%m%d-%H%M%S-") + (secure_filename(archivo.filename) or "documento.pdf")
+    (carpeta / nombre).write_bytes(datos)
+    ruta_rel = f"{vigencia}/{categoria}/{nombre}"
+
+    with conexion() as con:
+        previa = con.execute(
+            "SELECT MAX(version) FROM documentos WHERE vigencia=? AND categoria=? AND titulo=?",
+            (vigencia, categoria, titulo),
+        ).fetchone()[0]
+        version = (previa or 0) + 1
+        con.execute(
+            "INSERT INTO documentos (fecha_utc, vigencia, categoria, titulo, version, estado, archivo, tamano, subido_por, nota)"
+            " VALUES (?, ?, ?, ?, ?, 'borrador', ?, ?, ?, ?)",
+            (ahora(), vigencia, categoria, titulo, version, ruta_rel, len(datos), session["usuario"], nota),
+        )
+    auditar("subida", f"{ruta_rel} (v{version})")
+    return redirect(url_for("documentos", ok=f"Documento guardado como borrador (versión {version})."), code=303)
+
+
+@app.post("/admin/documentos/<int:doc_id>/estado")
+@requiere_sesion(rol="admin")
+def cambiar_estado(doc_id):
+    validar_csrf()
+    estado = request.form.get("estado")
+    if estado not in contenido.ESTADOS_DOC:
+        abort(400)
+    with conexion() as con:
+        doc = con.execute("SELECT * FROM documentos WHERE id=?", (doc_id,)).fetchone()
+        if not doc:
+            abort(404)
+        publicado = ahora() if estado == "publicado" else doc["publicado_utc"]
+        con.execute("UPDATE documentos SET estado=?, publicado_utc=? WHERE id=?", (estado, publicado, doc_id))
+    auditar("estado", f"documento {doc_id}: {doc['estado']} → {estado}")
+    volver = request.form.get("volver", "")
+    if not volver.startswith("/admin/") or "//" in volver:
+        volver = url_for("documentos")
+    return redirect(volver, code=303)
+
+
+@app.get("/admin/documentos/<int:doc_id>/descargar")
+@requiere_sesion()
+def descargar(doc_id):
+    with conexion() as con:
+        doc = con.execute("SELECT * FROM documentos WHERE id=?", (doc_id,)).fetchone()
+    if not doc:
+        abort(404)
+    ruta = (DOCS / doc["archivo"]).resolve()
+    if DOCS.resolve() not in ruta.parents or not ruta.exists():
+        abort(404)
+    auditar("descarga", doc["archivo"])
+    return send_file(ruta, mimetype="application/pdf", as_attachment=False, download_name=ruta.name)
+
+
+@app.get("/admin/mensajes/")
+@requiere_sesion(rol="admin")
+def mensajes():
+    with conexion() as con:
+        filas = con.execute("SELECT * FROM contactos ORDER BY id DESC LIMIT 500").fetchall()
+    return render_template("admin/mensajes.html", filas=filas)
+
+
+@app.get("/admin/auditoria/")
+@requiere_sesion(rol="admin")
+def auditoria():
+    with conexion() as con:
+        filas = con.execute("SELECT * FROM auditoria ORDER BY id DESC LIMIT 300").fetchall()
+    return render_template("admin/auditoria.html", filas=filas)
+
+
+@app.get("/admin/respaldo.zip")
+@requiere_sesion(rol="admin")
+def respaldo():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        if BASE.exists():
+            z.write(BASE, "contactos.db")
+        if DOCS.exists():
+            for p in DOCS.rglob("*"):
+                if p.is_file():
+                    z.write(p, "documentos/" + str(p.relative_to(DOCS)))
+    buf.seek(0)
+    auditar("respaldo")
+    nombre = "humana-respaldo-" + datetime.now().strftime("%Y%m%d") + ".zip"
+    return send_file(buf, mimetype="application/zip", as_attachment=True, download_name=nombre)
+
+
+# ---------------------------------------------------------------- cabeceras
 
 @app.after_request
 def cabeceras(resp):
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     resp.headers.setdefault("X-Frame-Options", "DENY")
+    if request.path.startswith("/admin"):
+        resp.headers["Cache-Control"] = "no-store"
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     return resp
 
 

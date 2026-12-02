@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% set seccion = "rte" %}
+{% block titulo %}Régimen Tributario Especial{% endblock %}
+{% block contenido %}
+    <h1>Régimen Tributario Especial</h1>
+    <div class="a-indicadores">
+      <div class="h-card a-indicador"><span class="a-indicador__etq">Estado jurídico</span><span class="a-estado a-estado--borrador">En constitución</span></div>
+      <div class="h-card a-indicador"><span class="a-indicador__etq">Régimen Tributario Especial</span><span class="a-estado a-estado--borrador">Sin calificación</span></div>
+    </div>
+    <p class="a-nota">Vista privada para revisar con el contador. No se publican documentos ficticios ni valores sin respaldo contable: cada punto queda pendiente hasta que tenga su soporte. Verifica con el contador qué información exige el artículo 364-5 del Estatuto Tributario y dónde debe publicarse.</p>
+
+    <section class="h-card a-bloque">
+      <h2 class="a-h2">Matriz de información</h2>
+      <div class="a-tabla-env"><table class="a-tabla">
+        <thead><tr><th>Información</th><th>Estado inicial</th><th>Categoría documental</th><th>Soportes cargados</th></tr></thead>
+        <tbody>
+        {% for info, estado, cat in matriz %}
+          {% set docs = por_categoria.get(cat, []) %}
+          <tr>
+            <th scope="row">{{ info }}</th>
+            <td>{{ estado }}</td>
+            <td><a href="/admin/transparencia/#{{ cat }}">{{ categorias[cat][1] }}</a></td>
+            {% set firmes = docs|selectattr('estado', 'in', ['validado', 'publicado'])|list %}
+            <td>{% if firmes %}<span class="a-estado a-estado--validado">{{ firmes|length }} {{ 'validado' if firmes|length == 1 else 'validados' }}</span>{% elif docs %}<span class="a-estado a-estado--archivado">Solo borradores</span>{% else %}<span class="a-estado a-estado--borrador">Pendiente</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <p class="a-nota">"Soportes cargados" solo cuenta documentos validados o publicados de la categoría; los borradores no cuentan como soporte. Revisa en Transparencia cuál corresponde a cada punto.</p>
+    </section>
+{% endblock %}

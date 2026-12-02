@@ -1,0 +1,155 @@
+"""Pruebas del portal. Ejecutar:  HUMANA_DEV=1 python3 pruebas_portal.py
+Usa una carpeta de datos temporal: no toca ~/humana-datos."""
+
+import io
+import json
+import os
+import re
+import sqlite3
+import tempfile
+import unittest
+import zipfile
+
+TMP = tempfile.mkdtemp()
+os.environ["HUMANA_DATOS"] = TMP
+os.environ["HUMANA_DEV"] = "1"
+
+from werkzeug.security import generate_password_hash  # noqa: E402
+
+with open(os.path.join(TMP, "usuarios.json"), "w") as f:
+    json.dump({
+        "alejandra": {"rol": "admin", "hash": generate_password_hash("clave-admin-segura")},
+        "contador": {"rol": "lector", "hash": generate_password_hash("clave-lector-segura")},
+    }, f)
+
+import flask_app  # noqa: E402
+
+PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
+
+
+def csrf(c, url):
+    html = c.get(url).get_data(as_text=True)
+    return re.search(r'name="csrf" value="([^"]+)"', html).group(1)
+
+
+def ingresar(c, usuario, clave):
+    t = csrf(c, "/admin/ingresar")
+    return c.post("/admin/ingresar", data={"csrf": t, "usuario": usuario, "clave": clave})
+
+
+class Publico(unittest.TestCase):
+    def setUp(self):
+        self.c = flask_app.app.test_client()
+
+    def test_paginas(self):
+        for url in ["/", "/fundacion/", "/investigacion/", "/privacidad/", "/gracias/",
+                    "/css/site.css", "/css/admin.css", "/logo/humana-icono.svg", "/img/martha.webp"]:
+            self.assertEqual(self.c.get(url).status_code, 200, url)
+
+    def test_contenido_clave(self):
+        inicio = self.c.get("/").get_data(as_text=True)
+        self.assertIn("Fundación HUMANA IA", inicio)
+        self.assertIn("Fundadora y representante legal", inicio)
+        self.assertEqual(inicio.count("Aliada estratégica"), 2)
+        self.assertNotIn("/admin", inicio)  # ningún enlace público al panel
+        self.assertIn("En constitución", self.c.get("/fundacion/").get_data(as_text=True))
+        self.assertIn("10.5281/zenodo.22285253", self.c.get("/investigacion/").get_data(as_text=True))
+
+    def test_redirecciones_antiguas(self):
+        self.assertEqual(self.c.get("/privacidad.html").headers["Location"], "/privacidad/")
+        self.assertEqual(self.c.get("/index.html").headers["Location"], "/")
+
+    def test_bloquea_archivos_internos(self):
+        for url in ["/flask_app.py", "/contenido.py", "/README.md", "/.git/config",
+                    "/templates/base.html", "/css/../flask_app.py", "/usuarios.json"]:
+            self.assertEqual(self.c.get(url).status_code, 404, url)
+
+    def test_formulario(self):
+        ok = dict(nombre="Ana", correo="ana@ejemplo.co", interes="Consultoría", mensaje="Hola", autorizacion="si")
+        r = self.c.post("/contacto", data=ok, environ_base={"REMOTE_ADDR": "10.0.0.1"})
+        self.assertEqual((r.status_code, r.headers["Location"]), (303, "/gracias/"))
+        self.assertEqual(self.c.post("/contacto", data={**ok, "autorizacion": ""}, environ_base={"REMOTE_ADDR": "10.0.0.2"}).status_code, 400)
+        self.assertEqual(self.c.post("/contacto", data={**ok, "mensaje": "x" * 40000}, environ_base={"REMOTE_ADDR": "10.0.0.3"}).status_code, 413)
+
+
+class Privado(unittest.TestCase):
+    def setUp(self):
+        flask_app._marcas.clear()
+        self.c = flask_app.app.test_client()
+
+    def test_sin_sesion_todo_es_404(self):
+        for url in ["/admin/", "/admin/transparencia/", "/admin/transparencia/rte/", "/admin/documentos/",
+                    "/admin/mensajes/", "/admin/auditoria/", "/admin/respaldo.zip", "/admin/documentos/1/descargar"]:
+            self.assertEqual(self.c.get(url).status_code, 404, url)
+        self.assertEqual(self.c.get("/admin/ingresar").status_code, 200)
+
+    def test_clave_incorrecta_y_limite(self):
+        r = ingresar(self.c, "alejandra", "mala")
+        self.assertIn("incorrectos", r.get_data(as_text=True))
+        for _ in range(5):
+            r = ingresar(self.c, "alejandra", "mala")
+        self.assertEqual(r.status_code, 429)
+
+    def test_csrf_obligatorio(self):
+        r = self.c.post("/admin/ingresar", data={"usuario": "alejandra", "clave": "clave-admin-segura"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_flujo_admin(self):
+        self.assertEqual(ingresar(self.c, "alejandra", "clave-admin-segura").status_code, 302)
+        for url in ["/admin/", "/admin/transparencia/", "/admin/transparencia/rte/", "/admin/documentos/",
+                    "/admin/mensajes/", "/admin/auditoria/"]:
+            self.assertEqual(self.c.get(url).status_code, 200, url)
+        t = csrf(self.c, "/admin/documentos/")
+        base = {"csrf": t, "titulo": "Estatutos", "categoria": "juridica", "vigencia": "2026"}
+        # no-PDF rechazado
+        r = self.c.post("/admin/documentos/", data={**base, "archivo": (io.BytesIO(b"hola"), "x.pdf")},
+                        content_type="multipart/form-data")
+        self.assertIn("error=", r.headers["Location"])
+        # dos versiones
+        for _ in range(2):
+            r = self.c.post("/admin/documentos/", data={**base, "archivo": (io.BytesIO(PDF), "estatutos.pdf")},
+                            content_type="multipart/form-data")
+            self.assertEqual(r.status_code, 303)
+        con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
+        versiones = [v for (v,) in con.execute("SELECT version FROM documentos WHERE titulo='Estatutos' ORDER BY version")]
+        self.assertEqual(versiones[-2:], [versiones[-2], versiones[-2] + 1])
+        doc_id = con.execute("SELECT MAX(id) FROM documentos").fetchone()[0]
+        # cambio de estado, con redirección segura
+        r = self.c.post(f"/admin/documentos/{doc_id}/estado",
+                        data={"csrf": t, "estado": "publicado", "volver": "https://malicioso.example/"})
+        self.assertEqual(r.headers["Location"], "/admin/documentos/")
+        estado, pub = con.execute("SELECT estado, publicado_utc FROM documentos WHERE id=?", (doc_id,)).fetchone()
+        self.assertEqual(estado, "publicado")
+        self.assertTrue(pub)
+        # descarga y respaldo
+        self.assertEqual(self.c.get(f"/admin/documentos/{doc_id}/descargar").data, PDF)
+        z = zipfile.ZipFile(io.BytesIO(self.c.get("/admin/respaldo.zip").data))
+        self.assertTrue(any(n.startswith("documentos/2026/juridica/") for n in z.namelist()))
+        self.assertIn("contactos.db", z.namelist())
+        # el RTE refleja el soporte cargado
+        self.assertIn("1 validado", self.c.get("/admin/transparencia/rte/").get_data(as_text=True))
+        # auditoría
+        acciones = {a for (a,) in con.execute("SELECT accion FROM auditoria")}
+        self.assertTrue({"ingreso", "subida", "estado", "descarga", "respaldo"} <= acciones)
+        # cabeceras privadas
+        r = self.c.get("/admin/")
+        self.assertEqual(r.headers["Cache-Control"], "no-store")
+        con.close()
+        # salir
+        self.c.post("/admin/salir", data={"csrf": t})
+        self.assertEqual(self.c.get("/admin/").status_code, 404)
+
+    def test_lector_no_modifica(self):
+        ingresar(self.c, "contador", "clave-lector-segura")
+        self.assertEqual(self.c.get("/admin/transparencia/rte/").status_code, 200)
+        self.assertEqual(self.c.get("/admin/mensajes/").status_code, 403)
+        self.assertEqual(self.c.get("/admin/respaldo.zip").status_code, 403)
+        t = csrf(self.c, "/admin/documentos/")
+        self.assertNotIn('enctype="multipart/form-data"', self.c.get("/admin/documentos/").get_data(as_text=True))
+        r = self.c.post("/admin/documentos/", data={"csrf": t, "titulo": "x", "categoria": "otros", "vigencia": "2026",
+                                                    "archivo": (io.BytesIO(PDF), "x.pdf")}, content_type="multipart/form-data")
+        self.assertEqual(r.status_code, 403)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

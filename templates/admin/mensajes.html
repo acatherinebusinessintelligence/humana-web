@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% set seccion = "mensajes" %}
+{% block titulo %}Mensajes{% endblock %}
+{% block contenido %}
+    <h1>Mensajes del formulario</h1>
+    <p class="h-secundario">Datos personales protegidos por la Ley 1581 de 2012: úsalos solo para responder.</p>
+    <section class="h-card a-bloque">
+      {% if filas %}
+      <div class="a-tabla-env"><table class="a-tabla">
+        <thead><tr><th>Fecha</th><th>Persona</th><th>Interés</th><th>Mensaje</th></tr></thead>
+        <tbody>
+        {% for m in filas %}
+          <tr>
+            <td class="a-pequeno">{{ m.fecha_utc[:16].replace('T', ' ') }}</td>
+            <td><strong>{{ m.nombre }}</strong><br><a href="mailto:{{ m.correo }}">{{ m.correo }}</a>{% if m.organizacion %}<br><span class="h-secundario">{{ m.organizacion }}</span>{% endif %}</td>
+            <td>{{ m.interes or '—' }}</td>
+            <td class="a-mensaje">{{ m.mensaje or '—' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+      <p class="a-vacio">Aún no hay mensajes.</p>
+      {% endif %}
+    </section>
+{% endblock %}

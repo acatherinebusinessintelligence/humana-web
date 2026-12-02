@@ -1,0 +1,45 @@
+{% extends "admin/base.html" %}
+{% set seccion = "panel" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+    <h1>Hola, {{ usuario_actual }}</h1>
+    <p class="h-secundario">Fundación HUMANA IA · estado jurídico: <strong>En constitución</strong> · Régimen Tributario Especial: <strong>Sin calificación</strong></p>
+
+    <div class="a-indicadores">
+      {% for e in estados %}
+      <div class="h-card a-indicador"><span class="a-indicador__n">{{ por_estado.get(e, 0) }}</span><span>Documentos {{ e }}s</span></div>
+      {% endfor %}
+      <a class="h-card a-indicador a-indicador--enlace" href="/admin/transparencia/rte/"><span class="a-indicador__n">{{ pendientes_rte }}/{{ total_rte }}</span><span>Puntos del RTE sin soporte validado</span></a>
+      {% if rol_actual == 'admin' %}
+      <a class="h-card a-indicador a-indicador--enlace" href="/admin/mensajes/"><span class="a-indicador__n">{{ mensajes }}</span><span>Mensajes del formulario</span></a>
+      {% endif %}
+    </div>
+
+    <div class="a-dos">
+      <section class="h-card">
+        <h2 class="a-h2">Últimos documentos</h2>
+        {% if recientes %}
+        <ul class="a-lista">
+          {% for d in recientes %}
+          <li><a href="/admin/documentos/{{ d.id }}/descargar" target="_blank" rel="noopener">{{ d.titulo }}</a> <span class="h-secundario">· {{ categorias[d.categoria][1] }} · {{ d.vigencia }} · v{{ d.version }}</span> <span class="a-estado a-estado--{{ d.estado }}">{{ d.estado }}</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="h-secundario">Aún no hay documentos. {% if rol_actual == 'admin' %}<a href="/admin/documentos/">Sube el primero</a>.{% endif %}</p>
+        {% endif %}
+      </section>
+      <section class="h-card">
+        <h2 class="a-h2">Accesos</h2>
+        <ul class="a-lista">
+          <li><a href="/admin/transparencia/">Transparencia por vigencia fiscal</a></li>
+          <li><a href="/admin/transparencia/rte/">Matriz de información del RTE</a></li>
+          <li><a href="/admin/documentos/">Gestión documental</a></li>
+          {% if rol_actual == 'admin' %}
+          <li><a href="/admin/respaldo.zip">Descargar respaldo completo (.zip)</a></li>
+          <li><a href="/admin/auditoria/">Registro de auditoría</a></li>
+          {% endif %}
+        </ul>
+        <p class="a-nota">Este panel organiza documentos y su estado. No reemplaza la contabilidad oficial ni las funciones del contador público.</p>
+      </section>
+    </div>
+{% endblock %}

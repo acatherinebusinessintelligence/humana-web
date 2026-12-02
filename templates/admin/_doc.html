@@ -1,0 +1,22 @@
+{# Fila de documento reutilizable. Requiere: d, estados, volver #}
+<tr>
+  <td><a href="/admin/documentos/{{ d.id }}/descargar" target="_blank" rel="noopener">{{ d.titulo }}</a>{% if d.nota %}<br><span class="h-secundario a-pequeno">{{ d.nota }}</span>{% endif %}</td>
+  <td>{{ d.vigencia }}</td>
+  <td>v{{ d.version }}</td>
+  <td>
+    {% if rol_actual == 'admin' %}
+    <form method="post" action="/admin/documentos/{{ d.id }}/estado" class="a-estado-form">
+      <input type="hidden" name="csrf" value="{{ token_csrf() }}">
+      <input type="hidden" name="volver" value="{{ volver }}">
+      <label class="h-salto-texto" for="estado-{{ d.id }}">Estado de {{ d.titulo }}</label>
+      <select id="estado-{{ d.id }}" name="estado">
+        {% for e in estados %}<option value="{{ e }}" {% if e == d.estado %}selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="a-btn-texto">Guardar</button>
+    </form>
+    {% else %}
+    <span class="a-estado a-estado--{{ d.estado }}">{{ d.estado }}</span>
+    {% endif %}
+  </td>
+  <td class="a-pequeno">{{ d.fecha_utc[:10] }} · {{ d.subido_por }}{% if d.publicado_utc %}<br>Publicado: {{ d.publicado_utc[:10] }}{% endif %}</td>
+</tr>

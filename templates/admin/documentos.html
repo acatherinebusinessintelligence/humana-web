@@ -1,0 +1,39 @@
+{% extends "admin/base.html" %}
+{% set seccion = "documentos" %}
+{% block titulo %}Documentos{% endblock %}
+{% block contenido %}
+    <h1>Gestión documental</h1>
+    {% if error %}<p class="a-alerta a-alerta--error" role="alert">{{ error }}</p>{% endif %}
+    {% if ok %}<p class="a-alerta" role="status">{{ ok }}</p>{% endif %}
+
+    {% if rol_actual == 'admin' %}
+    <section class="h-card a-bloque">
+      <h2 class="a-h2">Subir documento</h2>
+      <p class="h-secundario">Solo PDF, hasta 20 MB. Si subes un documento con el mismo título, categoría y vigencia, se guarda como nueva versión y la anterior se conserva.</p>
+      <form method="post" enctype="multipart/form-data" class="a-form a-form--grilla">
+        <input type="hidden" name="csrf" value="{{ token_csrf() }}">
+        <div class="h-campo"><label for="titulo">Título</label><input id="titulo" name="titulo" maxlength="200" required></div>
+        <div class="h-campo"><label for="categoria">Categoría</label>
+          <select id="categoria" name="categoria" required>{% for c, t, d in categorias %}<option value="{{ c }}">{{ t }}</option>{% endfor %}</select>
+        </div>
+        <div class="h-campo"><label for="vigencia">Vigencia fiscal</label><input id="vigencia" name="vigencia" type="number" min="2000" max="2100" value="{{ anio }}" required></div>
+        <div class="h-campo"><label for="archivo">Archivo PDF</label><input id="archivo" name="archivo" type="file" accept="application/pdf,.pdf" required></div>
+        <div class="h-campo a-col-completa"><label for="nota">Nota interna (opcional)</label><input id="nota" name="nota" maxlength="500"></div>
+        <div class="a-col-completa"><button class="h-btn" type="submit">Guardar como borrador</button></div>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="h-card a-bloque">
+      <h2 class="a-h2">Todos los documentos</h2>
+      <p class="h-secundario">Flujo de estados: borrador → validado → publicado → archivado.</p>
+      {% if docs %}
+      <div class="a-tabla-env"><table class="a-tabla">
+        <thead><tr><th>Documento</th><th>Vigencia</th><th>Versión</th><th>Estado</th><th>Registro</th></tr></thead>
+        <tbody>{% set volver = "/admin/documentos/" %}{% for d in docs %}{% include "admin/_doc.html" %}{% endfor %}</tbody>
+      </table></div>
+      {% else %}
+      <p class="a-vacio">Aún no hay documentos.</p>
+      {% endif %}
+    </section>
+{% endblock %}

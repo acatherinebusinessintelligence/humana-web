@@ -1,52 +1,18 @@
-<!DOCTYPE html>
-<html lang="es-CO">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HUMANA · La IA es una herramienta. El criterio es humano.</title>
-  <meta name="description" content="HUMANA forma, acompaña y asesora a organizaciones en Colombia y Latinoamérica para usar la IA sin perder el control, la autoridad ni el conocimiento propio. Cursos, talleres y consultoría en ética y gobernanza de IA.">
-  <meta name="theme-color" content="#F4EFE7">
-  <meta property="og:title" content="HUMANA · IA a escala humana">
-  <meta property="og:description" content="Formación, talleres y consultoría en ética y gobernanza de IA para organizaciones en Colombia y Latinoamérica.">
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="es_CO">
-  <link rel="icon" href="logo/humana-icono.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/site.css">
-</head>
-<body>
-  <a class="h-salto" href="#contenido">Saltar al contenido</a>
-
-  <header class="h-encabezado">
-    <div class="h-contenedor">
-      <a class="h-marca" href="./" aria-label="HUMANA, inicio"><img src="logo/humana-logo-claro.svg" alt="HUMANA" width="140" height="30"></a>
-      <nav class="h-nav" aria-label="Principal">
-        <ul>
-          <li><a href="#ruta">La Ruta</a></li>
-          <li><a href="#servicios">Servicios</a></li>
-          <li><a href="#experiencias">Experiencias</a></li>
-          <li><a href="#equipo">Quiénes somos</a></li>
-        </ul>
-        <a class="h-btn h-btn--compacto" href="#contacto">Hablemos</a>
-      </nav>
-    </div>
-  </header>
-
-  <main id="contenido">
+{% extends "base.html" %}
+{% set seccion = "inicio" %}
+{% block contenido %}
 
     <!-- Hero -->
     <section class="h-hero">
       <div class="h-contenedor">
         <div class="h-hero__texto">
-          <p class="h-eyebrow">Formación · Talleres · Consultoría en IA</p>
+          <p class="h-eyebrow">Ciencia · Tecnología · Gobernanza · Impacto</p>
           <h1>La IA es una herramienta. <em class="h-acento">El criterio es humano.</em></h1>
-          <p class="h-hero__intro">Formamos, acompañamos y asesoramos a organizaciones en Colombia y Latinoamérica para usar la inteligencia artificial sin perder el control, la autoridad ni el conocimiento propio. Unimos la ingeniería que construye la IA con la gobernanza que define sus reglas.</p>
+          <p class="h-hero__intro">Investigamos, desarrollamos y promovemos una inteligencia artificial responsable, centrada en las personas y al servicio de la sociedad. Desde Colombia, unimos investigación, formación y acompañamiento a organizaciones para que la IA se use sin perder el control, la autoridad ni el conocimiento propio.</p>
+          <p class="h-estado"><span class="h-estado__punto" aria-hidden="true"></span>Fundación en proceso de constitución</p>
           <div class="h-acciones">
-            <a class="h-btn" href="#servicios">Conoce los servicios</a>
-            <a class="h-btn h-btn--sec" href="#contacto">Agenda un diagnóstico</a>
+            <a class="h-btn" href="/fundacion/">Conoce la fundación</a>
+            <a class="h-btn h-btn--sec" href="/investigacion/">Explora la investigación</a>
           </div>
         </div>
       </div>
@@ -139,7 +105,7 @@
             <div><dt><span class="h-letra" aria-hidden="true">N</span>Nombrar responsables</dt><dd>Cada decisión de la IA tiene una persona que responde.</dd></div>
             <div><dt><span class="h-letra" aria-hidden="true">O</span>Observar, auditar y corregir</dt><dd>Seguimiento continuo, no una revisión de una sola vez.</dd></div>
           </dl>
-          <p class="h-framework__firma">Por <strong>humana</strong> · Publicado con <a href="https://doi.org/10.5281/zenodo.22285253" target="_blank" rel="noopener">DOI 10.5281/zenodo.22285253<span class="h-salto-texto"> (abre en otra pestaña)</span></a> · <a href="https://www.kaggle.com/code/alejandramontana/humano-adult-census-kaggle" target="_blank" rel="noopener">caso demostrativo en Kaggle<span class="h-salto-texto"> (abre en otra pestaña)</span></a></p>
+          <p class="h-framework__firma">Autora: Alejandra Montaña Acevedo · Zenodo, 2026 · Publicado con <a href="https://doi.org/10.5281/zenodo.22285253" target="_blank" rel="noopener">DOI 10.5281/zenodo.22285253<span class="h-salto-texto"> (abre en otra pestaña)</span></a> · <a href="https://www.kaggle.com/code/alejandramontana/humano-adult-census-kaggle" target="_blank" rel="noopener">caso demostrativo en Kaggle<span class="h-salto-texto"> (abre en otra pestaña)</span></a></p>
         </article>
 
         <article class="h-card h-card--respeto h-respeto" aria-labelledby="t-respeto">
@@ -171,6 +137,7 @@
         <div class="h-cabecera">
           <p class="h-eyebrow">Qué hacemos</p>
           <h2 id="t-servicios">Un ecosistema, de la curiosidad a la gobernanza</h2>
+          <p>La formación, los talleres y la consultoría sostienen la misión de la fundación: sus recursos se destinan a investigación, herramientas abiertas y programas de impacto social.</p>
         </div>
         <div class="h-tres">
           <article class="h-card h-servicio">
@@ -271,22 +238,18 @@
       <div class="h-contenedor">
         <div class="h-cabecera">
           <p class="h-eyebrow">Quiénes somos</p>
-          <h2 id="t-equipo">Quien construye la IA y quien escribe sus reglas</h2>
+          <h2 id="t-equipo">La fundadora</h2>
         </div>
-        <div class="h-equipo">
-          <article class="h-card h-persona">
-            <div class="h-persona__cabeza">
-              <picture>
-                <source srcset="img/alejandra.webp" type="image/webp">
-                <img class="h-foto" src="img/alejandra.jpg" alt="Alejandra Montaña" width="96" height="96">
+        <article class="h-card h-aliada">
+          <picture>
+                <source srcset="/img/alejandra.webp" type="image/webp">
+                <img class="h-aliada__foto" src="/img/alejandra.jpg" alt="Alejandra Montaña" width="160" height="160">
               </picture>
-              <div>
-                <h3>Alejandra Montaña</h3>
-                <p class="h-persona__pais"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Colombia</p>
-                <p class="h-persona__rol">Consultoría y desarrollo de IA aplicada</p>
-              </div>
-            </div>
-            <p>Ingeniera de Sistemas y Magíster en Inteligencia Artificial, con más de 20 años en tecnología y datos. Fundó DraCorazónIA y cofunda HUMANA para llevar la IA responsable a las organizaciones: del diagnóstico a la aplicación funcionando.</p>
+          <div class="h-aliada__texto">
+            <h3>Alejandra Montaña</h3>
+            <p class="h-persona__pais"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Colombia</p>
+            <p class="h-persona__rol">Fundadora y representante legal · Consultoría y desarrollo de IA aplicada</p>
+            <p>Ingeniera de Sistemas y Magíster en Inteligencia Artificial, con más de 20 años en tecnología y datos. Fundó DraCorazónIA y es la fundadora de HUMANA, para llevar la IA responsable a las organizaciones: del diagnóstico a la aplicación funcionando.</p>
             <ul class="h-credenciales">
               <li><strong>Consultoría</strong> · Diagnóstico de madurez digital, hojas de ruta de IA, automatización de procesos y formación para equipos directivos.</li>
               <li><strong>Empresas de tecnología</strong> · Acompaña a empresas como HP y AMD en el desarrollo de aplicaciones de IA local y en la validación de modelos en las estaciones de trabajo para IA de la serie HP Z, con GPU y NPU. Presente en el lanzamiento de la HP ZBook Ultra G1a en Colombia y en el conversatorio Future of Work de AMD y HP en Miami, para empresas de Latinoamérica.</li>
@@ -312,19 +275,29 @@
                 Conferencias y medios<span class="h-salto-texto"> de Alejandra Montaña (abre en otra pestaña)</span>
               </a>
             </div>
-          </article>
-          <article class="h-card h-persona">
-            <div class="h-persona__cabeza">
-              <picture>
-                <source srcset="img/carolina.webp" type="image/webp">
-                <img class="h-foto" src="img/carolina.jpg" alt="Carolina Medina" width="96" height="96">
+                    </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Equipo colaborador -->
+    <section class="h-seccion" id="alianzas" aria-labelledby="t-alianzas">
+      <div class="h-contenedor">
+        <div class="h-cabecera">
+          <p class="h-eyebrow">Equipo colaborador</p>
+          <h2 id="t-alianzas">Aliadas estratégicas</h2>
+          <p>La IA no es solo técnica: también cambia cómo se gobierna, cómo se lidera y cómo nos relacionamos. Por eso trabajamos con aliadas que aportan la gobernanza internacional y el lado humano de cada transformación.</p>
+        </div>
+        <div class="h-pila">
+        <article class="h-card h-aliada">
+          <picture>
+                <source srcset="/img/carolina.webp" type="image/webp">
+                <img class="h-aliada__foto" src="/img/carolina.jpg" alt="Carolina Medina" width="160" height="160">
               </picture>
-              <div>
-                <h3>Carolina Medina</h3>
-                <p class="h-persona__pais"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Alemania</p>
-                <p class="h-persona__rol">Ética, gobernanza y marcos internacionales de IA</p>
-              </div>
-            </div>
+          <div class="h-aliada__texto">
+            <h3>Carolina Medina</h3>
+            <p class="h-persona__pais"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Alemania</p>
+            <p class="h-persona__rol">Aliada estratégica · Ética, gobernanza y marcos internacionales de IA</p>
             <p>Investigadora en ética y gobernanza de la IA, con una maestría en International Media Studies (becaria DAAD / Deutsche Welle). Trabaja en alfabetización y adopción de la IA, justo donde los marcos internacionales tienen que convertirse en decisiones concretas para los equipos.</p>
             <ul class="h-credenciales">
               <li><strong>CAIDP</strong> · Ha liderado recomendaciones de política ante la OCDE (Proceso de Hiroshima) y ante autoridades de India, Kenia, Irlanda y el Reino Unido. Hoy lidera el grupo de OCDE y G7. Antes coordinó un equipo de la AI Policy Clinic para el Índice de IA y Valores Democráticos.</li>
@@ -348,28 +321,17 @@
                 LinkedIn<span class="h-salto-texto"> de Carolina Medina (abre en otra pestaña)</span>
               </a>
             </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Alianzas -->
-    <section class="h-seccion" id="alianzas" aria-labelledby="t-alianzas">
-      <div class="h-contenedor">
-        <div class="h-cabecera">
-          <p class="h-eyebrow">Alianzas</p>
-          <h2 id="t-alianzas">Personas que hacen la IA más humana</h2>
-          <p>La adopción de la IA no es solo técnica: también cambia cómo lideramos, cómo decidimos y cómo nos relacionamos. Por eso trabajamos con aliadas que cuidan ese lado humano.</p>
-        </div>
+                    </div>
+        </article>
         <article class="h-card h-aliada">
           <picture>
-            <source srcset="img/martha.webp" type="image/webp">
-            <img class="h-aliada__foto" src="img/martha.jpg" alt="Martha Flores" width="160" height="160">
+            <source srcset="/img/martha.webp" type="image/webp">
+            <img class="h-aliada__foto" src="/img/martha.jpg" alt="Martha Flores" width="160" height="160">
           </picture>
           <div class="h-aliada__texto">
             <h3>Martha Flores</h3>
             <p class="h-persona__pais"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Paraguay · Uruguay</p>
-            <p class="h-persona__rol">Fundadora de Casa del Alma · Liderazgo, valores y equipos de trabajo</p>
+            <p class="h-persona__rol">Aliada estratégica · Fundadora de Casa del Alma · Liderazgo, valores y equipos de trabajo</p>
             <p>Licenciada en Psicología clínica, con más de 30 años de experiencia. Acompaña a empresas, líderes y equipos de trabajo a decidir con más lucidez y claridad desde sus valores, con herramientas de psicología, coaching y liderazgo.</p>
             <ul class="h-credenciales">
               <li><strong>Empresas y equipos</strong> · Forma en valores a equipos empresariales y acompaña a sus líderes a transformar patrones de trabajo y vínculos que no hacen bien.</li>
@@ -395,6 +357,7 @@
             </div>
           </div>
         </article>
+        </div>
       </div>
     </section>
 
@@ -457,34 +420,11 @@
           <div class="h-campo"><label for="mensaje">Mensaje</label><textarea id="mensaje" name="mensaje" rows="4"></textarea></div>
           <div class="h-check">
             <input id="autorizo" name="autorizacion" type="checkbox" value="si" required>
-            <label for="autorizo">Autorizo a HUMANA a tratar mis datos para responder esta solicitud, según la <a href="privacidad.html">política de tratamiento de datos personales</a>.</label>
+            <label for="autorizo">Autorizo a HUMANA a tratar mis datos para responder esta solicitud, según la <a href="/privacidad/">política de tratamiento de datos personales</a>.</label>
           </div>
           <button class="h-btn" type="submit">Enviar mensaje</button>
           <p class="h-nota" id="nota-form">Solo usamos estos datos para responderte. No los compartimos ni los usamos para entrenar modelos de IA.</p>
         </form>
       </div>
     </section>
-  </main>
-
-  <footer class="h-pie">
-    <div class="h-contenedor">
-      <div class="h-pie__fila">
-        <div>
-          <a href="./" aria-label="HUMANA, inicio"><img src="logo/humana-logo-claro.svg" alt="HUMANA" width="128" height="28"></a>
-          <p>IA a escala humana.<br>Ética y gobernanza de IA · Colombia y Latinoamérica.</p>
-        </div>
-        <nav aria-label="Pie de página">
-          <ul>
-            <li><a href="#servicios">Servicios</a></li>
-            <li><a href="#alianzas">Alianzas</a></li>
-            <li><a href="https://acatherinebusinessintelligence.github.io/investigacion.html">Investigación</a></li>
-            <li><a href="https://acatherinebusinessintelligence.github.io/Love-Audit-AI/">Love Audit AI</a></li>
-            <li><a href="privacidad.html">Tratamiento de datos</a></li>
-          </ul>
-        </nav>
-      </div>
-      <p class="h-pie__legal">© 2026 HUMANA. La tecnología cambia. El respeto, no.</p>
-    </div>
-  </footer>
-</body>
-</html>
+{% endblock %}

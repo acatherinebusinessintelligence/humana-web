@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% set seccion = "investigacion" %}
+{% block titulo %}Investigación · Fundación HUMANA IA{% endblock %}
+{% block descripcion %}Publicaciones, proyectos, datos y software abierto de la Fundación HUMANA IA: investigación independiente sobre IA centrada en las personas.{% endblock %}
+{% block contenido %}
+    <section class="h-hero h-hero--interna">
+      <div class="h-contenedor">
+        <div class="h-hero__texto">
+          <p class="h-eyebrow">Investigación</p>
+          <h1>Conocimiento abierto para <em class="h-acento">decidir con evidencia.</em></h1>
+          <p class="h-hero__intro">Investigamos cómo diseñar, auditar y gobernar la inteligencia artificial para que sirva a las personas. Publicamos nuestros marcos, datos y herramientas para que cualquiera pueda revisarlos, usarlos y mejorarlos.</p>
+        </div>
+      </div>
+      <div class="h-capas" aria-hidden="true"></div>
+    </section>
+
+    <section class="h-seccion h-seccion--bruma" aria-labelledby="t-lineas">
+      <div class="h-contenedor">
+        <div class="h-cabecera">
+          <p class="h-eyebrow">Líneas de trabajo</p>
+          <h2 id="t-lineas">Qué investigamos y publicamos</h2>
+        </div>
+        <ul class="h-categorias">
+          {% for clave, titulo, desc in categorias %}
+          {% set n = conteo.get(clave, 0) %}
+          <li class="h-card">
+            <h3>{{ titulo }}</h3>
+            <p>{{ desc }}</p>
+            {% if n %}<a href="#{{ clave }}">{{ n }} {{ 'recurso' if n == 1 else 'recursos' }}</a>{% else %}<span class="h-secundario">Próximamente</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <section class="h-seccion" aria-labelledby="t-fichas">
+      <div class="h-contenedor">
+        <div class="h-cabecera">
+          <p class="h-eyebrow">Fichas</p>
+          <h2 id="t-fichas">Publicaciones y herramientas</h2>
+          <p>Cada ficha indica autoría, afiliación, fecha, identificador y licencia. Las investigaciones realizadas con universidades u otras instituciones conservan sus autorías, afiliaciones y derechos de propiedad intelectual.</p>
+        </div>
+        <div class="h-pila">
+          {% for f in fichas %}
+          <article class="h-card h-ficha" id="{{ f.categoria }}">
+            <p class="h-eyebrow">{{ f.tipo }}</p>
+            <h3>{{ f.titulo }}</h3>
+            <p>{{ f.resumen }}</p>
+            <dl class="h-ficha__datos">
+              <div><dt>Autoría</dt><dd>{{ f.autores }}</dd></div>
+              <div><dt>Afiliación</dt><dd>{{ f.afiliaciones or 'Por confirmar' }}</dd></div>
+              <div><dt>Fecha</dt><dd>{{ f.fecha or 'Por confirmar' }}</dd></div>
+              <div><dt>DOI</dt><dd>{% if f.doi %}<a href="https://doi.org/{{ f.doi }}" target="_blank" rel="noopener">{{ f.doi }}</a>{% else %}No aplica{% endif %}</dd></div>
+              <div><dt>Financiación</dt><dd>{{ f.financiacion or 'Por confirmar' }}</dd></div>
+              <div><dt>Licencia</dt><dd>{{ f.licencia or 'Por confirmar' }}</dd></div>
+            </dl>
+            <div class="h-enlaces">
+              {% for texto, url in f.enlaces %}
+              <a href="{{ url }}" target="_blank" rel="noopener">{{ texto }}<span class="h-salto-texto"> (abre en otra pestaña)</span></a>
+              {% endfor %}
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="h-seccion h-seccion--bruma h-principio" aria-labelledby="t-colabora">
+      <div class="h-contenedor">
+        <p class="h-eyebrow">Colaboración científica</p>
+        <h2 id="t-colabora">¿Investigas sobre IA y personas?</h2>
+        <p class="h-centro-texto">Buscamos alianzas con universidades, centros de investigación e investigadores independientes.</p>
+        <div class="h-acciones h-acciones--centro"><a class="h-btn" href="/#contacto">Escríbenos</a></div>
+      </div>
+    </section>
+{% endblock %}

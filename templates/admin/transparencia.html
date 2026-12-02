@@ -1,0 +1,32 @@
+{% extends "admin/base.html" %}
+{% set seccion = "transparencia" %}
+{% set estados = ["borrador", "validado", "publicado", "archivado"] %}
+{% block titulo %}Transparencia{% endblock %}
+{% block contenido %}
+    <h1>Transparencia institucional</h1>
+    <p class="h-secundario">Vista privada. Organiza la información jurídica, contable y tributaria por vigencia fiscal.</p>
+
+    <form method="get" class="a-filtro">
+      <label for="vigencia">Vigencia fiscal</label>
+      <select id="vigencia" name="vigencia" onchange="this.form.submit()">
+        <option value="">Todas</option>
+        {% for v in vigencias %}<option value="{{ v }}" {% if v == vigencia %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit" class="a-btn-texto">Filtrar</button></noscript>
+    </form>
+
+    {% for clave, titulo, desc in categorias %}
+    <section class="h-card a-bloque" id="{{ clave }}">
+      <h2 class="a-h2">{{ titulo }}</h2>
+      <p class="h-secundario">{{ desc }}</p>
+      {% if agrupados[clave] %}
+      <div class="a-tabla-env"><table class="a-tabla">
+        <thead><tr><th>Documento</th><th>Vigencia</th><th>Versión</th><th>Estado</th><th>Registro</th></tr></thead>
+        <tbody>{% for d in agrupados[clave] %}{% set volver = request.full_path %}{% include "admin/_doc.html" %}{% endfor %}</tbody>
+      </table></div>
+      {% else %}
+      <p class="a-vacio">Sin documentos{% if vigencia %} para {{ vigencia }}{% endif %}.</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+{% endblock %}

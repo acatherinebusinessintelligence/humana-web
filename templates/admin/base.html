@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block titulo %}Panel privado{% endblock %} · HUMANA</title>
+  <link rel="icon" href="/logo/humana-icono.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="a-cuerpo">
+  <a class="h-salto" href="#contenido">Saltar al contenido</a>
+  <header class="a-encabezado">
+    <div class="a-encabezado__fila">
+      <a class="a-marca" href="/admin/"><img src="/logo/humana-logo-claro.svg" alt="HUMANA" width="112" height="24"><span>Panel privado</span></a>
+      {% if usuario_actual %}
+      <nav class="a-nav" aria-label="Panel">
+        {% set s = seccion|default('') %}
+        <a href="/admin/" {% if s=='panel' %}aria-current="page"{% endif %}>Inicio</a>
+        <a href="/admin/transparencia/" {% if s=='transparencia' %}aria-current="page"{% endif %}>Transparencia</a>
+        <a href="/admin/transparencia/rte/" {% if s=='rte' %}aria-current="page"{% endif %}>RTE</a>
+        <a href="/admin/documentos/" {% if s=='documentos' %}aria-current="page"{% endif %}>Documentos</a>
+        {% if rol_actual == 'admin' %}
+        <a href="/admin/mensajes/" {% if s=='mensajes' %}aria-current="page"{% endif %}>Mensajes</a>
+        <a href="/admin/auditoria/" {% if s=='auditoria' %}aria-current="page"{% endif %}>Auditoría</a>
+        {% endif %}
+      </nav>
+      <form class="a-salir" method="post" action="/admin/salir">
+        <input type="hidden" name="csrf" value="{{ token_csrf() }}">
+        <span>{{ usuario_actual }} · {{ 'administradora' if rol_actual == 'admin' else 'solo lectura' }}</span>
+        <button type="submit" class="a-btn-texto">Salir</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <main id="contenido" class="a-principal">
+{% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>
