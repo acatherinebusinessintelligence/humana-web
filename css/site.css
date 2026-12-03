@@ -476,3 +476,26 @@ p { margin: 0 0 1em; }
 @media (max-width: 860px) { .h-huma__figura { width: 120px; } }
 .h-chat__select { flex: 1; min-width: 200px; font: inherit; font-size: 16px; min-height: 48px; padding: 0 14px; border-radius: var(--h-radio-pildora); border: 1.5px solid rgba(74, 63, 99, 0.35); background: var(--h-blanco); color: var(--h-tinta); }
 .h-registro select { font: inherit; font-size: 16px; min-height: 48px; padding: 0 14px; border-radius: var(--h-radio-sm); border: 1.5px solid rgba(74, 63, 99, 0.35); background: var(--h-blanco); color: var(--h-tinta); }
+
+/* Huma flotante en todas las páginas */
+.h-flotante {
+  position: fixed; right: 20px; bottom: 20px; z-index: 20;
+  display: flex; align-items: center; gap: 10px; text-decoration: none;
+}
+.h-flotante:hover { text-decoration: none; }
+.h-flotante img {
+  width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--h-bruma);
+  box-shadow: 0 0 0 3px var(--h-blanco), 0 10px 28px rgba(34, 26, 51, 0.25);
+  animation: huma-flota 3.6s ease-in-out infinite;
+}
+.h-flotante__globo {
+  background: var(--h-jacaranda); color: var(--h-hueso); font-weight: 700; font-size: 15px;
+  padding: 10px 16px; border-radius: 18px 18px 4px 18px; box-shadow: 0 10px 28px rgba(34, 26, 51, 0.18);
+}
+.h-flotante:hover .h-flotante__globo { background: var(--h-tinta); }
+@media (max-width: 760px) {
+  .h-flotante { right: 14px; bottom: 14px; }
+  .h-flotante__globo { display: none; }
+  .h-flotante img { width: 58px; height: 58px; }
+}
+@media (prefers-reduced-motion: reduce) { .h-flotante img { animation: none; } }

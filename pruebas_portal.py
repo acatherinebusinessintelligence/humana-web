@@ -321,6 +321,11 @@ class Interesados(unittest.TestCase):
         claves_js = re.findall(r'"([a-z-]+)"', orden)
         self.assertEqual(claves_js, [c for c, _ in contenido.PAISES])
 
+    def test_huma_flotante(self):
+        self.assertIn('href="/bienvenida/?abrir=1"', self.c.get("/").get_data(as_text=True))
+        self.assertIn('href="/bienvenida/?abrir=1"', self.c.get("/fundacion/").get_data(as_text=True))
+        self.assertNotIn('class="h-flotante"', self.c.get("/bienvenida/").get_data(as_text=True))
+
     def test_whatsapp_visible(self):
         for url in ["/", "/registro/"]:
             self.assertIn("https://wa.me/573204299396", self.c.get(url).get_data(as_text=True), url)

@@ -393,6 +393,7 @@
     $iniciar.addEventListener("click", abrir);
     var segundo = document.getElementById("huma-iniciar-2");
     if (segundo) segundo.addEventListener("click", abrir);
+    if (/[?&]abrir=1/.test(location.search)) abrir();
     document.getElementById("huma-reiniciar").addEventListener("click", function () {
       $mensajes.textContent = ""; limpiar(); estado = { nombre: "", perfil: "", usaIA: "", pais: "" };
       iniciada = true; $iniciar.classList.add("h-huma--activa"); saludo();

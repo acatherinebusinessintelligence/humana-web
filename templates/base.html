@@ -71,5 +71,12 @@
       <p class="h-pie__legal">© 2026 Fundación HUMANA IA (en constitución). La tecnología cambia. El respeto, no.</p>
     </div>
   </footer>
+
+  {% if not request.path.startswith('/bienvenida/') and not request.path.startswith('/admin') %}
+  <a class="h-flotante" href="/bienvenida/?abrir=1" aria-label="Conversa con Huma, la guía de HUMANA">
+    <span class="h-flotante__globo" aria-hidden="true">¿Hablamos? Soy Huma</span>
+    <img src="/img/huma/avatar.webp" alt="" width="64" height="64">
+  </a>
+  {% endif %}
 </body>
 </html>
