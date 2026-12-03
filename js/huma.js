@@ -6,8 +6,9 @@
 
   var cfg = window.HUMANA || {};
   var $mensajes, $respuestas, $chat, $iniciar;
+  var ancla = null;  // primer mensaje de la última respuesta: se muestra desde ahí
   var P = window.HUMANA_PAISES || { orden: [], nombres: {}, resumenes: {}, GENERAL: { ley: [], datos: [] } };
-  var estado = { nombre: "", perfil: "", usaIA: "", pais: "" };
+  var estado = { nombre: "", perfil: "", usaIA: "", pais: "", diagnostico: "" };
 
   function nombrePais() { return estado.pais && estado.pais !== "otro" ? P.nombres[estado.pais] : ""; }
   function enPais() { return nombrePais() ? "en " + nombrePais() : "en tu país"; }
@@ -96,6 +97,14 @@
     });
     $respuestas.appendChild(grupo);
     bajar();
+    if (ancla) {
+      var a = ancla; ancla = null;
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        if (!a.isConnected) return;
+        // Posición relativa al área de mensajes (no a la página): deja la pregunta arriba y la respuesta debajo.
+        $mensajes.scrollTop += a.getBoundingClientRect().top - $mensajes.getBoundingClientRect().top - 12;
+      }); });
+    }
     var primero = grupo.querySelector("button");
     if (primero) primero.focus({ preventScroll: true });
   }
@@ -206,105 +215,187 @@
       no: ["Es un buen momento para empezar bien: entender la IA antes de adoptarla.",
            ["Cuando llegue el momento, ya sabrás qué reglas aplican y qué preguntas hacer antes de elegir una herramienta."]],
       nose: ["Te pasa a muchas personas: la IA ya viene dentro de herramientas de uso diario, como correo, buscadores u hojas de cálculo.",
-             ["Por eso el primer paso es averiguar qué se está usando. Te puedo ayudar a revisarlo con cinco preguntas."]]
+             ["Por eso el primer paso es averiguar qué se está usando. Te puedo ayudar con un diagnóstico de seis preguntas."]]
     }[estado.usaIA];
     decir(r).then(menu);
   }
 
+  // ------------------------------------------------------------------ menús (cortos, por niveles)
+
+  function volverInicio() { return { t: "← Volver al inicio", ir: function () { menu(true); } }; }
+
   function menu(segunda) {
     if (!segunda) pose("piensa");  // después de un tema o del registro, Huma conserva su última pose
-    decir([segunda ? "¿Qué más te gustaría saber?" : "¿Qué te gustaría saber ahora?"]).then(function () {
+    decir([segunda ? "¿Qué hacemos ahora?" : "¿Por dónde quieres seguir?"]).then(function () {
       opciones([
-        { t: "¿Hay reglas para la IA " + enPais() + "?", ir: tema("ley") },
-        { t: "¿Qué pasa con los datos personales " + enPais() + "?", ir: tema("datos") },
-        { t: "¿Qué dicen los marcos internacionales?", ir: tema("mundo") },
-        { t: "Revisar mi organización en 5 preguntas", ir: quiz },
-        { t: "¿Qué hace HUMANA?", ir: tema("humana") },
-        { t: "Quiero que me contacten", ir: contacto },
-        { t: "Cambiar de país", ir: function () {
-          decir(["Claro. ¿Qué país quieres revisar?"]).then(function () {
-            pedirPais(function (clave) { estado.pais = clave; menu(true); });
-          });
-        } }
+        { t: "Reglas de la IA " + enPais(), ir: menuReglas },
+        { t: "Diagnosticar mi organización", ir: diagnostico },
+        { t: "Conocer HUMANA y sus servicios", ir: menuHumana },
+        { t: "Hablar con alguien del equipo", ir: contacto }
       ]);
     });
   }
 
+  function menuReglas() {
+    decir(["¿Qué quieres saber sobre las reglas " + enPais() + "?"]).then(function () {
+      opciones([
+        { t: "¿Hay reglas para la IA?", ir: tema("ley", menuReglas) },
+        { t: "¿Qué pasa con los datos personales?", ir: tema("datos", menuReglas) },
+        { t: "¿Quién vigila y quién decide?", ir: tema("organismos", menuReglas) },
+        { t: "Marcos internacionales", ir: tema("mundo", menuReglas) },
+        { t: "Cambiar de país", ir: function () {
+          decir(["Claro. ¿Qué país quieres revisar?"]).then(function () {
+            pedirPais(function (clave) { estado.pais = clave; menuReglas(); });
+          });
+        } },
+        volverInicio()
+      ]);
+    });
+  }
+
+  function menuHumana() {
+    decir(["¿Qué quieres conocer de HUMANA?"]).then(function () {
+      opciones([
+        { t: "¿Qué es HUMANA?", ir: tema("humana", menuHumana) },
+        { t: "Framework HUMANO", ir: tema("marcoHumano", menuHumana) },
+        { t: "Sello RESPETO", ir: tema("respeto", menuHumana) },
+        { t: "Servicios y para qué sirven", ir: tema("servicios", menuHumana) },
+        volverInicio()
+      ]);
+    });
+  }
+
+  // ------------------------------------------------------------------ base de conocimiento
+
   var RESPUESTAS = {
     mundo: [
       "Lo que pasa afuera también te toca, sobre todo si trabajas con socios de otros países.",
-      [{ b: "OCDE y UNESCO:" }, " Colombia adoptó sus principios y recomendaciones de ética en IA."],
+      [{ b: "OCDE y UNESCO:" }, " sus principios y su Recomendación sobre la Ética de la IA son la referencia que siguen muchos países de la región."],
       [{ b: "Reglamento de IA de la Unión Europea (2024):" }, " clasifica los usos por riesgo y aplica a quien ofrezca IA en Europa, esté donde esté."],
       [{ b: "Declaraciones de Santiago (2023) y Montevideo (2024):" }, " los compromisos de los gobiernos de América Latina y el Caribe por una IA ética."],
       [{ b: "Convenio Marco del Consejo de Europa sobre IA (2024):" }, " el primer tratado vinculante sobre IA y derechos humanos. Uruguay fue el primer país latinoamericano en firmarlo."],
       "Nuestros frameworks Humano y Respeto se construyeron a partir de estos marcos."
     ],
     humana: [
-      "HUMANA es una fundación en constitución que investiga, forma y acompaña el uso responsable de la IA.",
-      [{ b: "Formación:" }, " cursos cortos y talleres prácticos."],
-      [{ b: "Consultoría:" }, " diagnóstico, política de IA y comité de ética como servicio."],
-      [{ b: "Investigación:" }, " marcos abiertos como el framework HUMANO y el sello RESPETO."],
-      ["Puedes conocer todo en el ", { a: "sitio de la fundación", href: "/" }, "."]
+      "HUMANA es una fundación en constitución que investiga, forma y acompaña el uso responsable de la IA en América Latina.",
+      ["Su objetivo: que las organizaciones usen la IA ", { b: "sin perder el control, la autoridad ni el conocimiento propio" }, "."],
+      ["Lo hace con investigación abierta, formación práctica y consultoría. Puedes conocer todo en el ", { a: "sitio de la fundación", href: "/" }, "."]
+    ],
+    marcoHumano: [
+      [{ b: "Framework HUMANO" }, ": sirve para diseñar y auditar sistemas de IA centrados en las personas."],
+      "Revisa seis dimensiones: Humanizar el propósito, Ubicar personas e impactos, Minimizar datos y riesgos, Asegurar autonomía y transparencia, Nombrar responsables y Observar, auditar y corregir.",
+      ["Está publicado con DOI y es la base de ", { a: "Love Audit AI", href: "https://acatherinebusinessintelligence.github.io/Love-Audit-AI/" }, " y del diagnóstico que te puedo hacer aquí mismo."]
+    ],
+    respeto: [
+      [{ b: "Sello RESPETO" }, ": siete señales para saber si una IA que ya está en uso merece tu confianza."],
+      "Rendición de cuentas, Equidad, Supervisión humana, Privacidad, Explicabilidad, Transparencia y Orientación a las personas.",
+      ["Es la metodología de Carolina Medina, construida a partir de la UNESCO, la OCDE y el Reglamento de IA europeo. ", { a: "Ver el sello completo", href: "/equipo/carolina-medina/#metodologia" }, "."]
+    ],
+    servicios: [
+      "Cada servicio tiene un objetivo distinto:",
+      [{ b: "HUMANA Academia" }, ": formar criterio. Cursos cortos de 4 a 16 horas con certificado digital."],
+      [{ b: "HUMANA Lab" }, ": practicar con casos reales. Talleres como la Sala de Crisis IA, donde el equipo sale con un plan de acción."],
+      [{ b: "HUMANA Consultoría" }, ": decidir, implementar y gobernar la IA con evidencia. Diagnóstico Express, política de IA y comité de ética como servicio."],
+      [{ b: "HUMANA Radar" }, ": estar al día con la regulación de la región, en lenguaje claro."],
+      ["Todos los detalles están en ", { a: "Servicios", href: "/#servicios" }, "."]
     ]
   };
 
-  var POSE_TEMA = { ley: "lee", datos: "lee", mundo: "mundo", humana: "explica" };
+  var POSE_TEMA = { ley: "lee", datos: "lee", organismos: "explica", mundo: "mundo", humana: "explica",
+                    marcoHumano: "lista", respeto: "lee", servicios: "explica" };
 
-  function tema(clave) {
+  function tema(clave, despues) {
     return function () {
+      ancla = $mensajes.lastElementChild;  // la pregunta de la persona: la respuesta se leerá desde ahí
       pose(POSE_TEMA[clave] || "explica");
       var lista;
-      if (clave === "ley" || clave === "datos") {
+      if (clave === "ley" || clave === "datos" || clave === "organismos") {
         var r = resumenPais();
-        var intro = P.resumenes[estado.pais] ? ["Esto es lo principal " + enPais() + ":"] : [];
-        lista = intro.concat(r[clave]);
-        if (estado.pais === "colombia") lista.push(["Si quieres leerlo con calma, está en el ", { a: "panorama completo de Colombia", href: "/bienvenida/panorama/" }, "."]);
-        else lista.push("Las normas cambian: si vas a tomar decisiones, escríbenos y lo revisamos contigo para tu caso.");
+        var propio = P.resumenes[estado.pais] && r[clave];
+        lista = (propio ? ["Esto es lo principal " + enPais() + ":"] : []).concat(propio || P.GENERAL[clave]);
+        if (estado.pais === "colombia" && clave !== "organismos") lista.push(["Si quieres leerlo con calma, está en el ", { a: "panorama completo de Colombia", href: "/bienvenida/panorama/" }, "."]);
+        else if (clave !== "organismos") lista.push("Las normas cambian: si vas a tomar decisiones, escríbenos y lo revisamos contigo para tu caso.");
       } else {
         lista = RESPUESTAS[clave];
       }
-      decir(lista).then(function () { menu(true); });
+      decir(lista).then(despues || function () { menu(true); });
     };
   }
 
-  // ------------------------------------------------------------------ autoevaluación
+  // ------------------------------------------------------------------ diagnóstico (framework HUMANO)
 
-  var PREGUNTAS = [
-    "¿Tienen una lista de las herramientas de IA que usan, incluidas las que cada persona usa por su cuenta?",
-    "¿Saben qué datos de personas entran en esas herramientas y tienen autorización para usarlos?",
-    "¿Cada uso de IA tiene una persona responsable, con nombre y apellido?",
-    "¿Las personas saben cuándo están interactuando con una IA?",
-    "¿Alguien revisa los resultados y puede detener o corregir el sistema a tiempo?"
+  var DIMENSIONES = [
+    { l: "H", n: "Humanizar el propósito", p: "¿Tienen claro para qué usan la IA y a quién beneficia?",
+      r: "Definan por escrito el propósito de cada uso de IA y a quién sirve, antes de ampliarlo." },
+    { l: "U", n: "Ubicar personas e impactos", p: "¿Saben a quién podría afectar (clientes, equipo, comunidad) si la IA se equivoca?",
+      r: "Hagan un mapa sencillo de las personas que cada uso de IA puede beneficiar o afectar." },
+    { l: "M", n: "Minimizar datos y riesgos", p: "¿Usan solo los datos necesarios, con autorización, y evitan poner información sensible en herramientas externas?",
+      r: "Revisen qué datos entran en cada herramienta, retiren los que sobran y verifiquen la autorización de las personas." },
+    { l: "A", n: "Asegurar autonomía y transparencia", p: "¿Las personas saben cuándo interactúan con una IA y pueden pedir una explicación o una revisión humana?",
+      r: "Avisen cuando se usa IA y abran un canal para pedir explicación o revisión humana." },
+    { l: "N", n: "Nombrar responsables", p: "¿Cada uso de IA tiene una persona responsable, con nombre y apellido?",
+      r: "Asignen una persona responsable por cada uso de IA, con autoridad para pausarlo." },
+    { l: "O", n: "Observar, auditar y corregir", p: "¿Revisan los resultados con regularidad y pueden detener o corregir el sistema a tiempo?",
+      r: "Programen revisiones periódicas y definan cómo detener o corregir el sistema si falla." }
   ];
 
-  function quiz() {
+  function diagnostico() {
     pose("lista");
-    var si = 0, dudas = 0, i = 0;
-    decir(["Vamos. Responde con lo primero que pienses: no hay respuestas malas."]).then(siguiente);
+    estado.diagnostico = "";
+    var puntos = [], dudas = 0, i = 0;
+    decir([["Vamos a revisar tu organización con el ", { b: "framework HUMANO" }, ": seis preguntas, una por dimensión."],
+           "Responde con lo primero que pienses. Al final te doy un diagnóstico orientativo y recomendaciones."]).then(siguiente);
     function siguiente() {
-      if (i >= PREGUNTAS.length) return resultado();
-      decir([(i + 1) + " de 5. " + PREGUNTAS[i]]).then(function () {
+      if (i >= DIMENSIONES.length) return resultado();
+      var d = DIMENSIONES[i];
+      decir([[{ b: d.l + " · " + d.n + " (" + (i + 1) + " de 6)" }], d.p]).then(function () {
         opciones([
-          { t: "Sí", ir: function () { si++; i++; siguiente(); } },
-          { t: "No sé", ir: function () { dudas++; i++; siguiente(); } },
-          { t: "No", ir: function () { i++; siguiente(); } }
+          { t: "Sí", ir: function () { puntos.push(2); i++; siguiente(); } },
+          { t: "En parte", ir: function () { puntos.push(1); i++; siguiente(); } },
+          { t: "No", ir: function () { puntos.push(0); i++; siguiente(); } },
+          { t: "No sé", ir: function () { puntos.push(0); dudas++; i++; siguiente(); } }
         ]);
       });
     }
     function resultado() {
       pose("celebra");
-      var msg;
-      if (si === 5) msg = "¡Muy bien! Tienen bases sólidas. El siguiente paso es documentarlo y revisarlo con regularidad.";
-      else if (si >= 3) msg = "Van por buen camino. Lo que respondiste con “no” o “no sé” es justo por donde seguir.";
-      else msg = "Es un punto de partida muy común. Con pocos pasos pueden ganar mucha claridad y evitar riesgos.";
-      var lista = ["Respondiste “sí” a " + si + " de 5.", msg];
-      if (dudas) lista.push("Recuerda: la duda es el primer control de calidad. Cada “no sé” ya te dice qué preguntar.");
-      lista.push(["Si quieres ir más a fondo, prueba ", { a: "Love Audit AI", href: "https://acatherinebusinessintelligence.github.io/Love-Audit-AI/" }, ", nuestra herramienta abierta de autoevaluación."]);
+      var total = puntos.reduce(function (a, b) { return a + b; }, 0);
+      var nivel = total >= 10 ? "Sólido" : total >= 6 ? "En desarrollo" : "Inicial";
+      var etiqueta = function (v) { return v === 2 ? "fortaleza" : v === 1 ? "a mejorar" : "prioridad"; };
+      var resumenCorto = DIMENSIONES.map(function (d, k) { return d.n + ": " + etiqueta(puntos[k]); });
+      var resumen = resumenCorto;
+      var prioridades = DIMENSIONES.map(function (d, k) { return { d: d, v: puntos[k] }; })
+        .filter(function (x) { return x.v < 2; }).sort(function (a, b) { return a.v - b.v; }).slice(0, 2);
+      var servicio = {
+        "Inicial": ["Te recomendamos empezar con el ", { b: "Diagnóstico HUMANA Express" }, " y el curso ", { b: "IA con criterio humano" }, " para tu equipo."],
+        "En desarrollo": ["Te recomendamos una ", { b: "Política de IA para tu organización" }, " y el taller ", { b: "Audita tu IA en vivo" }, "."],
+        "Sólido": ["Para mantenerlo, te recomendamos el ", { b: "Comité de Ética de IA como servicio" }, ", que revisa cada nuevo uso de IA."]
+      }[nivel];
+      estado.diagnostico = "HUMANO " + total + "/12 (" + nivel + ") · " + resumen.join(" · ");
+
+      var lista = [
+        [{ b: "Tu diagnóstico: " + nivel + " (" + total + " de 12)." }],
+        resumen.map(function (linea) { return "• " + linea; }).join("\n")
+      ];
+      if (prioridades.length) {
+        lista.push("Por dónde empezar:");
+        prioridades.forEach(function (x) { lista.push([{ b: x.d.n + ": " }, x.d.r]); });
+      } else {
+        lista.push("¡Muy bien! Tienen bases sólidas en las seis dimensiones. El siguiente paso es documentarlo y revisarlo con regularidad.");
+      }
+      if (dudas) lista.push("Respondiste “no sé” " + (dudas === 1 ? "una vez" : dudas + " veces") + ". La duda es el primer control de calidad: ahí ya sabes qué preguntar.");
+      lista.push(servicio);
+      lista.push(["Este diagnóstico es orientativo. Para una revisión completa, con clasificación del riesgo de cada caso de uso, usa ",
+                  { a: "Love Audit AI", href: "https://acatherinebusinessintelligence.github.io/Love-Audit-AI/" }, "."]);
+      ancla = null;
+      var primero = $mensajes.children.length;
       decir(lista).then(function () {
-        decir(["¿Quieres que alguien del equipo te acompañe con esto?"]).then(function () {
+        ancla = $mensajes.children[primero] || null;
+        decir(["¿Quieres que el equipo revise este diagnóstico contigo?"]).then(function () {
           opciones([
-            { t: "Sí, que me contacten", ir: contacto },
-            { t: "Por ahora no, gracias", ir: function () { menu(true); } }
+            { t: "Sí, enviar mi diagnóstico", ir: contacto },
+            { t: "Repetir el diagnóstico", ir: diagnostico },
+            volverInicio()
           ]);
         });
       });
@@ -315,7 +406,10 @@
 
   function contacto() {
     pose("explica");
-    decir(["¡Con gusto! Déjame tus datos y te escribimos. También puedes hablar ya mismo por WhatsApp."]).then(function () {
+    var intro = estado.diagnostico
+      ? "¡Con gusto! Déjame tus datos y el equipo te escribe para revisar tu diagnóstico. También puedes hablar ya mismo por WhatsApp."
+      : "¡Con gusto! Déjame tus datos y te escribimos. También puedes hablar ya mismo por WhatsApp.";
+    decir([intro]).then(function () {
       limpiar();
       var f = el("form", "h-chat__formulario");
       f.noValidate = false;
@@ -338,8 +432,8 @@
       var acciones = el("div", "h-chat__acciones");
       var enviar = el("button", "h-btn h-btn--compacto", "Enviar mis datos"); enviar.type = "submit";
       var wa = el("a", "h-btn h-btn--sec h-btn--compacto", "Ir a WhatsApp"); wa.href = cfg.whatsapp; wa.target = "_blank"; wa.rel = "noopener";
-      var volver = el("button", "h-chat__saltar", "Volver al menú"); volver.type = "button";
-      volver.addEventListener("click", function () { limpiar(); eco("Volver al menú"); menu(true); });
+      var volver = el("button", "h-chat__saltar", "← Volver al inicio"); volver.type = "button";
+      volver.addEventListener("click", function () { limpiar(); eco("Volver al inicio"); menu(true); });
       acciones.appendChild(enviar); acciones.appendChild(wa); acciones.appendChild(volver); f.appendChild(acciones);
       var aviso = el("p", "h-chat__aviso"); aviso.setAttribute("role", "alert"); f.appendChild(aviso);
 
@@ -353,6 +447,7 @@
         datos.append("origen", "huma");
         if (estado.perfil) datos.append("perfil", estado.perfil);
         if (estado.pais) datos.append("pais", estado.pais);
+        if (estado.diagnostico) datos.append("diagnostico", estado.diagnostico);
         datos.append("autorizacion", cb.checked ? "si" : "");
         enviar.disabled = true;
         fetch("/registro/", { method: "POST", headers: { "Accept": "application/json" }, body: datos })
@@ -396,7 +491,7 @@
     if (segundo) segundo.addEventListener("click", abrir);
     if (/[?&]abrir=1/.test(location.search)) abrir();
     document.getElementById("huma-reiniciar").addEventListener("click", function () {
-      $mensajes.textContent = ""; limpiar(); estado = { nombre: "", perfil: "", usaIA: "", pais: "" };
+      $mensajes.textContent = ""; limpiar(); estado = { nombre: "", perfil: "", usaIA: "", pais: "", diagnostico: "" };
       iniciada = true; $iniciar.classList.add("h-huma--activa"); saludo();
     });
   });

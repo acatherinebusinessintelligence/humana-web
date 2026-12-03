@@ -499,3 +499,4 @@ p { margin: 0 0 1em; }
   .h-flotante img { width: 58px; height: 58px; }
 }
 @media (prefers-reduced-motion: reduce) { .h-flotante img { animation: none; } }
+.h-chat__burbuja { white-space: pre-line; }

@@ -303,6 +303,7 @@ class Interesados(unittest.TestCase):
     def test_registro_desde_el_chat(self):
         h = {"Accept": "application/json"}
         r = self.c.post("/registro/", data=dict(nombre="Ana", correo="chat@ejemplo.co", origen="huma", perfil="pyme", pais="paraguay",
+                        diagnostico="HUMANO 7/12 (En desarrollo)",
                         autorizacion="si"), headers=h, environ_base={"REMOTE_ADDR": "10.2.2.2"})
         self.assertEqual(r.get_json(), {"ok": True})
         r = self.c.post("/registro/", data=dict(nombre="Ana", correo="chat2@ejemplo.co", autorizacion=""), headers=h,
@@ -310,7 +311,7 @@ class Interesados(unittest.TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertFalse(r.get_json()["ok"])
         con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
-        self.assertEqual(con.execute("SELECT origen, perfil, pais FROM interesados WHERE correo='chat@ejemplo.co'").fetchone(), ("huma", "pyme", "paraguay"))
+        self.assertEqual(con.execute("SELECT origen, perfil, pais, diagnostico FROM interesados WHERE correo='chat@ejemplo.co'").fetchone(), ("huma", "pyme", "paraguay", "HUMANO 7/12 (En desarrollo)"))
         con.close()
 
     def test_paises_coinciden(self):

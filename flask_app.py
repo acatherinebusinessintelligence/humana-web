@@ -123,7 +123,7 @@ def _abrir():
 
 
 # Columnas añadidas después de la primera versión. Se agregan solas a bases ya existentes.
-COLUMNAS_NUEVAS = {"contactos": [("telefono", "TEXT")], "interesados": [("telefono", "TEXT"), ("perfil", "TEXT"), ("pais", "TEXT")]}
+COLUMNAS_NUEVAS = {"contactos": [("telefono", "TEXT")], "interesados": [("telefono", "TEXT"), ("perfil", "TEXT"), ("pais", "TEXT"), ("diagnostico", "TEXT")]}
 PERFILES_HUMA = {"pyme": "Pyme u organización", "empresa": "Empresa", "publico": "Sector público",
                  "academia": "Docente o estudiante", "curiosidad": "Curiosidad"}
 
@@ -393,6 +393,7 @@ def registro_enviar():
     perfil = perfil if perfil in PERFILES_HUMA else ""
     pais = f.get("pais", "")
     pais = pais if pais in dict(contenido.PAISES) else ""
+    diagnostico = " ".join(f.get("diagnostico", "").split())[:700]
 
     def aviso(titulo, texto, codigo=400):
         if quiere_json:
@@ -413,14 +414,15 @@ def registro_enviar():
     with conexion() as con:
         con.execute(
             "INSERT INTO interesados (fecha_utc, actualizado_utc, nombre, correo, telefono, organizacion, intereses,"
-            " origen, perfil, pais, autorizacion, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)"
+            " origen, perfil, pais, diagnostico, autorizacion, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)"
             " ON CONFLICT(correo) DO UPDATE SET actualizado_utc=excluded.actualizado_utc, nombre=excluded.nombre,"
             " telefono=COALESCE(NULLIF(excluded.telefono, ''), interesados.telefono),"
             " perfil=COALESCE(NULLIF(excluded.perfil, ''), interesados.perfil),"
             " pais=COALESCE(NULLIF(excluded.pais, ''), interesados.pais),"
+            " diagnostico=COALESCE(NULLIF(excluded.diagnostico, ''), interesados.diagnostico),"
             " organizacion=COALESCE(NULLIF(excluded.organizacion, ''), interesados.organizacion),"
             " intereses=COALESCE(NULLIF(excluded.intereses, ''), interesados.intereses), autorizacion=1",
-            (t, t, nombre, correo, telefono, organizacion, intereses, origen, perfil, pais, ip_cliente()),
+            (t, t, nombre, correo, telefono, organizacion, intereses, origen, perfil, pais, diagnostico, ip_cliente()),
         )
     if quiere_json:
         return jsonify(ok=True)
@@ -720,14 +722,14 @@ def interesados_csv():
     import csv
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["id", "fecha_registro_utc", "nombre", "correo", "telefono", "pais", "organizacion", "perfil", "intereses", "origen", "estado", "nota"])
+    w.writerow(["id", "fecha_registro_utc", "nombre", "correo", "telefono", "pais", "organizacion", "perfil", "intereses", "diagnostico", "origen", "estado", "nota"])
     etiquetas = dict(contenido.INTERESES_REGISTRO)
     with conexion() as con:
         for r in con.execute("SELECT * FROM interesados ORDER BY id"):
             intereses = "; ".join(etiquetas.get(i, i) for i in (r["intereses"] or "").split(",") if i)
             w.writerow([r["id"], r["fecha_utc"], r["nombre"], r["correo"], r["telefono"],
                         dict(contenido.PAISES).get(r["pais"] or "", ""), r["organizacion"],
-                        PERFILES_HUMA.get(r["perfil"] or "", ""), intereses,
+                        PERFILES_HUMA.get(r["perfil"] or "", ""), intereses, r["diagnostico"],
                         r["origen"], r["estado"], r["nota"]])
     auditar("interesados_csv")
     datos = ("\ufeff" + buf.getvalue()).encode("utf-8")
