@@ -225,8 +225,10 @@ class Interesados(unittest.TestCase):
         self.assertIn('value="qr"', r.get_data(as_text=True))
         self.assertIn('value=""', self.c.get("/registro/?origen=<script>").get_data(as_text=True))
         r = self.registrar()
-        self.assertEqual(r.headers["Location"], "/registro/gracias/")
-        self.assertEqual(self.c.get("/registro/gracias/").status_code, 200)
+        self.assertEqual(r.headers["Location"], "/bienvenida/?nuevo=1")
+        self.assertIn("Registro recibido", self.c.get("/bienvenida/?nuevo=1").get_data(as_text=True))
+        self.assertNotIn("Registro recibido", self.c.get("/bienvenida/").get_data(as_text=True))
+        self.assertIn("Ley 1581 de 2012", self.c.get("/bienvenida/").get_data(as_text=True))
         self.registrar(nombre="Luis Pérez", correo="LUIS@ejemplo.co")  # mismo correo: no duplica
         con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
         filas = con.execute("SELECT nombre, intereses, origen FROM interesados WHERE correo='luis@ejemplo.co'").fetchall()

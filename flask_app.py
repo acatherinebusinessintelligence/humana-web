@@ -374,7 +374,7 @@ def registro_enviar():
         abort(413)
     f = request.form
     if f.get("sitio_web"):  # campo trampa
-        return redirect("/registro/gracias/", code=303)
+        return redirect("/bienvenida/?nuevo=1", code=303)
     nombre = f.get("nombre", "").strip()[:120]
     correo = f.get("correo", "").strip().lower()[:200]
     organizacion = f.get("organizacion", "").strip()[:160]
@@ -407,12 +407,18 @@ def registro_enviar():
             " organizacion=excluded.organizacion, intereses=excluded.intereses, autorizacion=1",
             (t, t, nombre, correo, telefono, organizacion, intereses, origen, ip_cliente()),
         )
-    return redirect("/registro/gracias/", code=303)
+    return redirect("/bienvenida/?nuevo=1", code=303)
 
 
 @app.get("/registro/gracias/")
 def registro_gracias():
-    return render_template("registro_gracias.html")
+    return redirect("/bienvenida/?nuevo=1", code=301)
+
+
+@app.get("/bienvenida/")
+def bienvenida():
+    return render_template("bienvenida.html", nuevo=request.args.get("nuevo") == "1",
+                           revision=contenido.REVISION_BIENVENIDA)
 
 
 # ---------------------------------------------------------------- panel privado

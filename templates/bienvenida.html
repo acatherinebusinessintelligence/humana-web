@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block titulo %}Bienvenida a la comunidad · Fundación HUMANA IA{% endblock %}
+{% block descripcion %}Bienvenida a la comunidad HUMANA: qué vas a recibir y un panorama claro de cómo se regula hoy la inteligencia artificial en Colombia y en el mundo.{% endblock %}
+{% block contenido %}
+    <section class="h-hero h-hero--interna">
+      <div class="h-contenedor">
+        <div class="h-hero__texto">
+          {% if nuevo %}<p class="h-estado"><span class="h-estado__punto" aria-hidden="true"></span>Registro recibido. ¡Gracias por sumarte!</p>{% endif %}
+          <p class="h-eyebrow">Bienvenida a la comunidad</p>
+          <h1>Entender la IA <em class="h-acento">antes de adoptarla.</em></h1>
+          <p class="h-hero__intro">Ahora haces parte de una comunidad que quiere usar la inteligencia artificial con criterio. Aquí te contamos qué vas a recibir y te dejamos un mapa claro de las reglas que ya aplican en Colombia.</p>
+          <div class="h-acciones">
+            <a class="h-btn" href="#colombia">Cómo se regula la IA en Colombia</a>
+            <a class="h-btn h-btn--sec" href="#preguntas">Cinco preguntas para tu organización</a>
+          </div>
+        </div>
+      </div>
+      <div class="h-capas" aria-hidden="true"></div>
+    </section>
+
+    <section class="h-seccion h-seccion--bruma" aria-labelledby="t-recibiras">
+      <div class="h-contenedor">
+        <div class="h-cabecera">
+          <p class="h-eyebrow">Qué vas a recibir</p>
+          <h2 id="t-recibiras">Información útil, sin ruido</h2>
+        </div>
+        <div class="h-tres">
+          <article class="h-card">
+            <h3>HUMANA Radar</h3>
+            <p>Lo que cambia en la regulación de la IA y qué significa para una organización latinoamericana, explicado en lenguaje claro.</p>
+          </article>
+          <article class="h-card">
+            <h3>Formación y talleres</h3>
+            <p>Invitaciones a cursos cortos, talleres prácticos y espacios abiertos para aprender con casos reales.</p>
+          </article>
+          <article class="h-card">
+            <h3>Conversación directa</h3>
+            <p>Si tienes una pregunta sobre cómo usar la IA en tu organización, escríbenos. La primera conversación es para entender, no para vender.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="h-seccion" id="colombia" aria-labelledby="t-colombia">
+      <div class="h-contenedor">
+        <div class="h-cabecera">
+          <p class="h-eyebrow">Panorama en Colombia</p>
+          <h2 id="t-colombia">No hay que esperar una ley de IA: ya hay reglas que aplican</h2>
+          <p>Muchas organizaciones creen que la IA está en un vacío legal. No es así. Si un sistema de IA usa datos de personas o toma decisiones que las afectan, ya hay normas, autoridades y políticas que marcan el camino.</p>
+        </div>
+
+        <div class="h-dos">
+          <article class="h-card h-card--bruma h-norma">
+            <p class="h-eyebrow">Lo que ya es obligatorio</p>
+            <h3>Protección de datos personales</h3>
+            <ul class="h-lista">
+              <li><strong>Constitución, artículo 15.</strong> Reconoce el derecho a la intimidad y el habeas data: conocer, actualizar y rectificar la información que se tenga sobre nosotros.</li>
+              <li><strong>Ley 1581 de 2012 y Decreto 1377 de 2013.</strong> Toda organización que recoja datos personales necesita autorización, una finalidad clara y una política de tratamiento. Esto incluye los datos con los que se entrena o se alimenta una IA.</li>
+              <li><strong>Ley 1266 de 2008.</strong> Regula la información financiera y crediticia, clave cuando se usan modelos para evaluar riesgo o aprobar créditos.</li>
+              <li><strong>Superintendencia de Industria y Comercio (SIC).</strong> Es la autoridad de protección de datos y ha publicado orientaciones sobre el tratamiento de datos personales en sistemas de IA.</li>
+            </ul>
+          </article>
+          <article class="h-card h-card--bruma h-norma">
+            <p class="h-eyebrow">Lo que orienta la política pública</p>
+            <h3>Hoja de ruta del país</h3>
+            <ul class="h-lista">
+              <li><strong>CONPES 3975 de 2019.</strong> Política Nacional para la Transformación Digital e Inteligencia Artificial: el primer documento de política pública del país sobre IA.</li>
+              <li><strong>Marco Ético para la IA en Colombia (2021).</strong> Principios como transparencia, explicación, privacidad, control humano, seguridad, responsabilidad y no discriminación.</li>
+              <li><strong>CONPES 4144 de 2025.</strong> Política Nacional de Inteligencia Artificial, que actualiza la hoja de ruta con énfasis en ética, gobernanza, talento y uso responsable.</li>
+              <li><strong>Proyectos de ley en el Congreso.</strong> Se han discutido varias iniciativas para regular la IA. Seguimos su evolución y la contamos en HUMANA Radar.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="h-seccion h-seccion--bruma" aria-labelledby="t-mundo">
+      <div class="h-contenedor">
+        <div class="h-cabecera">
+          <p class="h-eyebrow">Marcos internacionales</p>
+          <h2 id="t-mundo">Lo que pasa en el mundo también te toca</h2>
+          <p>Si tu organización vende, contrata o trabaja con socios en otros países, estos marcos ya influyen en lo que te van a exigir. Son, además, la base de nuestros frameworks Humano y Respeto.</p>
+        </div>
+        <ul class="h-marcos">
+          <li class="h-card"><strong>Principios de IA de la OCDE (2019, actualizados en 2024)</strong><span>IA centrada en las personas, transparente, robusta y con responsables claros. Colombia se adhirió a ellos.</span></li>
+          <li class="h-card"><strong>Recomendación de la UNESCO sobre la Ética de la IA (2021)</strong><span>El primer acuerdo mundial sobre ética de la IA, adoptado por sus Estados miembros, con énfasis en derechos humanos, inclusión y medio ambiente.</span></li>
+          <li class="h-card"><strong>Reglamento de IA de la Unión Europea (2024)</strong><span>Clasifica los usos de la IA según su riesgo: prohíbe algunos y exige controles estrictos a los de alto riesgo. Aplica a quien ofrezca sistemas de IA en Europa, sin importar dónde esté.</span></li>
+          <li class="h-card"><strong>Convenio Marco del Consejo de Europa sobre IA (2024)</strong><span>El primer tratado internacional vinculante sobre IA, derechos humanos, democracia y Estado de derecho. Está abierto a países de fuera de Europa.</span></li>
+          <li class="h-card"><strong>Directrices Universales para la IA (2018)</strong><span>Principios impulsados por la sociedad civil: derecho a la transparencia, a una decisión humana, a la equidad y la obligación de poder detener un sistema.</span></li>
+          <li class="h-card"><strong>Marco de Gestión de Riesgos de IA del NIST (2023)</strong><span>Una guía práctica para identificar, medir y gestionar los riesgos de un sistema de IA a lo largo de su ciclo de vida.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="h-seccion" id="preguntas" aria-labelledby="t-preguntas">
+      <div class="h-contenedor">
+        <div class="h-cabecera">
+          <p class="h-eyebrow">Para empezar hoy</p>
+          <h2 id="t-preguntas">Cinco preguntas para tu organización</h2>
+          <p>No necesitas un abogado para dar el primer paso. Responde estas preguntas con tu equipo: si alguna te genera duda, ya sabes por dónde empezar.</p>
+        </div>
+        <ol class="h-preguntas">
+          <li><strong>¿Qué herramientas de IA usamos?</strong><span>Haz una lista, incluidas las que cada persona usa por su cuenta, como asistentes de texto o de imágenes.</span></li>
+          <li><strong>¿Qué datos de personas entran en ellas?</strong><span>Si son datos de clientes, empleados o proveedores, revisa que tengas su autorización y una finalidad clara.</span></li>
+          <li><strong>¿Quién responde si la IA se equivoca?</strong><span>Cada uso debe tener una persona con nombre y apellido a cargo.</span></li>
+          <li><strong>¿Las personas saben que interactúan con una IA?</strong><span>Avisar es la base de la transparencia y de la confianza.</span></li>
+          <li><strong>¿Alguien revisa los resultados?</strong><span>Una persona debe poder detener o corregir el sistema a tiempo.</span></li>
+        </ol>
+        <div class="h-card h-card--respeto h-cta-bienvenida">
+          <div>
+            <h3>¿Quieres ir más allá?</h3>
+            <p>Autoevalúa un sistema de IA con nuestra herramienta abierta, o conversemos sobre tu caso.</p>
+          </div>
+          <div class="h-acciones">
+            <a class="h-btn h-btn--claro" href="https://acatherinebusinessintelligence.github.io/Love-Audit-AI/" target="_blank" rel="noopener">Probar Love Audit AI<span class="h-salto-texto"> (abre en otra pestaña)</span></a>
+            <a class="h-btn h-btn--claro-sec" href="https://wa.me/{{ whatsapp.numero }}?text={{ whatsapp.mensaje|urlencode }}" target="_blank" rel="noopener">Escríbenos por WhatsApp<span class="h-salto-texto"> (abre en otra pestaña)</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="h-seccion h-seccion--bruma" aria-label="Aviso">
+      <div class="h-contenedor">
+        <p class="h-aviso-legal">Este contenido es informativo y está escrito en lenguaje sencillo; no constituye asesoría jurídica. Las normas cambian: revisa siempre la versión vigente de cada documento. Última revisión: {{ revision }}.</p>
+      </div>
+    </section>
+{% endblock %}

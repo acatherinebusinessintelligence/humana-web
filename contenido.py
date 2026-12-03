@@ -140,3 +140,6 @@ WHATSAPP = {
     "visible": "+57 320 429 9396",
     "mensaje": "Hola, quiero saber más sobre HUMANA.",
 }
+
+# Fecha de la última revisión del panorama regulatorio de /bienvenida/ (actualízala al revisar).
+REVISION_BIENVENIDA = "diciembre de 2026"
