@@ -261,6 +261,40 @@ class Interesados(unittest.TestCase):
         self.assertIsNone(con.execute("SELECT 1 FROM interesados WHERE id=?", (iid,)).fetchone())
         con.close()
 
+    def test_telefono(self):
+        r = self.registrar(correo="tel@ejemplo.co", telefono="320 429 9396")
+        self.assertEqual(r.status_code, 303)
+        self.assertEqual(self.registrar(correo="tel2@ejemplo.co", telefono="llámame").status_code, 400)
+        self.registrar(correo="tel@ejemplo.co", telefono="")  # volver sin teléfono no lo borra
+        con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
+        self.assertEqual(con.execute("SELECT telefono FROM interesados WHERE correo='tel@ejemplo.co'").fetchone()[0], "320 429 9396")
+        con.close()
+        self.assertEqual(flask_app.enlace_whatsapp("320 429 9396"), "https://wa.me/573204299396")
+        self.assertEqual(flask_app.enlace_whatsapp("+49 151 2345 6789"), "https://wa.me/4915123456789")
+        ingresar(self.c, "alejandra", "clave-admin-segura")
+        self.assertIn("https://wa.me/573204299396", self.c.get("/admin/interesados/").get_data(as_text=True))
+        self.assertIn("320 429 9396", self.c.get("/admin/interesados/interesados.csv").get_data(as_text=True))
+
+    def test_migracion_base_antigua(self):
+        """Una base creada antes del campo teléfono recibe la columna sin perder datos."""
+        import importlib
+        vieja = tempfile.mkdtemp()
+        con = sqlite3.connect(os.path.join(vieja, "contactos.db"))
+        con.execute("CREATE TABLE contactos (id INTEGER PRIMARY KEY AUTOINCREMENT, fecha_utc TEXT NOT NULL, nombre TEXT NOT NULL,"
+                    " organizacion TEXT, correo TEXT NOT NULL, interes TEXT, mensaje TEXT, autorizacion INTEGER NOT NULL, ip TEXT)")
+        con.execute("INSERT INTO contactos (fecha_utc, nombre, correo, autorizacion) VALUES ('2026-11-01', 'Antigua', 'a@b.co', 1)")
+        con.commit(); con.close()
+        original = flask_app.BASE
+        try:
+            flask_app.BASE = flask_app.Path(vieja) / "contactos.db"
+            with flask_app.conexion() as c2:
+                columnas = {r[1] for r in c2.execute("PRAGMA table_info(contactos)")}
+                antigua = c2.execute("SELECT nombre FROM contactos").fetchone()[0]
+        finally:
+            flask_app.BASE = original
+        self.assertIn("telefono", columnas)
+        self.assertEqual(antigua, "Antigua")
+
     def test_whatsapp_visible(self):
         for url in ["/", "/registro/"]:
             self.assertIn("https://wa.me/573204299396", self.c.get(url).get_data(as_text=True), url)

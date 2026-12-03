@@ -118,7 +118,43 @@ def _abrir():
             id INTEGER PRIMARY KEY AUTOINCREMENT, fecha_utc TEXT NOT NULL, usuario TEXT,
             accion TEXT NOT NULL, detalle TEXT, ip TEXT);"""
     )
+    _migrar(con)
     return con
+
+
+# Columnas añadidas después de la primera versión. Se agregan solas a bases ya existentes.
+COLUMNAS_NUEVAS = {"contactos": [("telefono", "TEXT")], "interesados": [("telefono", "TEXT")]}
+
+
+def _migrar(con):
+    for tabla, columnas in COLUMNAS_NUEVAS.items():
+        existentes = {r[1] for r in con.execute(f"PRAGMA table_info({tabla})")}
+        for nombre, tipo in columnas:
+            if nombre not in existentes:
+                con.execute(f"ALTER TABLE {tabla} ADD COLUMN {nombre} {tipo}")
+    con.commit()
+
+
+TELEFONO_RE = re.compile(r"^\+?[0-9 ()-]{7,20}$")
+
+
+def leer_telefono(valor):
+    """Devuelve (telefono, valido). Vacío es válido: el campo es opcional."""
+    valor = " ".join(valor.split())[:25]
+    if not valor:
+        return "", True
+    return valor, bool(TELEFONO_RE.match(valor)) and sum(c.isdigit() for c in valor) >= 7
+
+
+def enlace_whatsapp(telefono):
+    """wa.me necesita solo dígitos con indicativo. Un celular colombiano de 10 dígitos recibe el 57."""
+    digitos = "".join(c for c in (telefono or "") if c.isdigit())
+    if len(digitos) == 10 and digitos.startswith("3"):
+        digitos = "57" + digitos
+    return "https://wa.me/" + digitos if len(digitos) >= 8 else ""
+
+
+app.jinja_env.globals["enlace_whatsapp"] = enlace_whatsapp
 
 
 def ahora():
@@ -300,9 +336,12 @@ def contacto():
     correo = f.get("correo", "").strip()[:200]
     interes = f.get("interes", "").strip()
     mensaje = f.get("mensaje", "").strip()[:4000]
+    telefono, tel_ok = leer_telefono(f.get("telefono", ""))
 
     if not nombre or not CORREO_RE.match(correo):
         return pagina_aviso("Revisa tus datos", "Necesitamos tu nombre y un correo válido para responderte.")
+    if not tel_ok:
+        return pagina_aviso("Revisa tu celular", "Escribe solo números, con el indicativo si estás fuera de Colombia (por ejemplo, +57 320 000 0000).")
     if f.get("autorizacion") != "si":
         return pagina_aviso(
             "Falta tu autorización",
@@ -315,9 +354,9 @@ def contacto():
 
     with conexion() as con:
         con.execute(
-            "INSERT INTO contactos (fecha_utc, nombre, organizacion, correo, interes, mensaje, autorizacion, ip)"
-            " VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
-            (ahora(), nombre, organizacion, correo, interes, mensaje, ip_cliente()),
+            "INSERT INTO contactos (fecha_utc, nombre, organizacion, correo, telefono, interes, mensaje, autorizacion, ip)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)",
+            (ahora(), nombre, organizacion, correo, telefono, interes, mensaje, ip_cliente()),
         )
     return redirect("/gracias/", code=303)
 
@@ -343,12 +382,15 @@ def registro_enviar():
     intereses = ",".join(i for i in f.getlist("intereses") if i in validos)
     origen = f.get("origen", "").strip().lower()
     origen = origen if ORIGEN_RE.match(origen) else ""
+    telefono, tel_ok = leer_telefono(f.get("telefono", ""))
 
     def aviso(titulo, texto, codigo=400):
         return render_template("aviso.html", titulo=titulo, texto=texto, volver="/registro/"), codigo
 
     if not nombre or not CORREO_RE.match(correo):
         return aviso("Revisa tus datos", "Necesitamos tu nombre y un correo válido.")
+    if not tel_ok:
+        return aviso("Revisa tu celular", "Escribe solo números, con el indicativo si estás fuera de Colombia (por ejemplo, +57 320 000 0000).")
     if f.get("autorizacion") != "si":
         return aviso("Falta tu autorización",
                      "Para contactarte necesitamos que autorices el tratamiento de tus datos (Ley 1581 de 2012).")
@@ -358,11 +400,12 @@ def registro_enviar():
     t = ahora()
     with conexion() as con:
         con.execute(
-            "INSERT INTO interesados (fecha_utc, actualizado_utc, nombre, correo, organizacion, intereses, origen,"
-            " autorizacion, ip) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)"
+            "INSERT INTO interesados (fecha_utc, actualizado_utc, nombre, correo, telefono, organizacion, intereses,"
+            " origen, autorizacion, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)"
             " ON CONFLICT(correo) DO UPDATE SET actualizado_utc=excluded.actualizado_utc, nombre=excluded.nombre,"
+            " telefono=COALESCE(NULLIF(excluded.telefono, ''), interesados.telefono),"
             " organizacion=excluded.organizacion, intereses=excluded.intereses, autorizacion=1",
-            (t, t, nombre, correo, organizacion, intereses, origen, ip_cliente()),
+            (t, t, nombre, correo, telefono, organizacion, intereses, origen, ip_cliente()),
         )
     return redirect("/registro/gracias/", code=303)
 
@@ -650,12 +693,12 @@ def interesados_csv():
     import csv
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["id", "fecha_registro_utc", "nombre", "correo", "organizacion", "intereses", "origen", "estado", "nota"])
+    w.writerow(["id", "fecha_registro_utc", "nombre", "correo", "telefono", "organizacion", "intereses", "origen", "estado", "nota"])
     etiquetas = dict(contenido.INTERESES_REGISTRO)
     with conexion() as con:
         for r in con.execute("SELECT * FROM interesados ORDER BY id"):
             intereses = "; ".join(etiquetas.get(i, i) for i in (r["intereses"] or "").split(",") if i)
-            w.writerow([r["id"], r["fecha_utc"], r["nombre"], r["correo"], r["organizacion"], intereses,
+            w.writerow([r["id"], r["fecha_utc"], r["nombre"], r["correo"], r["telefono"], r["organizacion"], intereses,
                         r["origen"], r["estado"], r["nota"]])
     auditar("interesados_csv")
     datos = ("\ufeff" + buf.getvalue()).encode("utf-8")

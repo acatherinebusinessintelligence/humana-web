@@ -22,7 +22,7 @@
         <tbody>
         {% for r in filas %}
           <tr id="i{{ r.id }}">
-            <td><strong>{{ r.nombre }}</strong><br><a href="mailto:{{ r.correo }}">{{ r.correo }}</a>{% if r.organizacion %}<br><span class="h-secundario">{{ r.organizacion }}</span>{% endif %}</td>
+            <td><strong>{{ r.nombre }}</strong><br><a href="mailto:{{ r.correo }}">{{ r.correo }}</a>{% if r.telefono %}<br>{% set wa = enlace_whatsapp(r.telefono) %}{% if wa %}<a href="{{ wa }}" target="_blank" rel="noopener">{{ r.telefono }}</a>{% else %}{{ r.telefono }}{% endif %}{% endif %}{% if r.organizacion %}<br><span class="h-secundario">{{ r.organizacion }}</span>{% endif %}</td>
             <td class="a-pequeno">{% for i in (r.intereses or '').split(',') if i %}{{ etiquetas.get(i, i) }}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
             <td class="a-pequeno">{{ r.origen or 'directo' }}<br>{{ r.fecha_utc[:10] }}{% if r.actualizado_utc[:10] != r.fecha_utc[:10] %}<br>Volvió: {{ r.actualizado_utc[:10] }}{% endif %}</td>
             <td>
