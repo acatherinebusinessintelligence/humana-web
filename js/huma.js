@@ -49,6 +49,9 @@
     void img.offsetWidth;
     img.src = "/img/huma/" + nombre + ".webp";
     img.classList.add("h-huma__figura--cambio");
+    // La misma pose, en miniatura, en el encabezado del chat: así Huma se ve aunque la ilustración grande quede fuera de pantalla.
+    var mini = document.getElementById("huma-avatar");
+    if (mini) { mini.src = img.src; mini.classList.add("h-chat__avatar--pose"); }
   }
 
   function bajar() {
