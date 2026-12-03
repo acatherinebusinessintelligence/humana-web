@@ -148,7 +148,7 @@
 
   function saludo() {
     pose("saluda");
-    var explica = "Te ayudo a entender cómo se regula la inteligencia artificial en tu país y qué puedes hacer en tu organización. Son solo tres preguntas.";
+    var explica = "Te ayudo a entender cómo se regula la inteligencia artificial en tu país y qué puedes hacer en tu organización. Son solo cuatro preguntas cortas.";
     var hola = cfg.registrado
       ? ["¡Hola! Ya recibimos tu registro, gracias por sumarte a la comunidad.", "Soy Huma, la guía de HUMANA. " + explica, "Para empezar, ¿cómo te llamas?"]
       : ["¡Hola! Soy Huma, la guía de HUMANA.", explica, "Para empezar, ¿cómo te llamas?"];
