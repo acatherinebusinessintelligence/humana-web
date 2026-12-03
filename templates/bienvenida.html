@@ -10,15 +10,7 @@
           <h1 id="t-bienvenida">Hola, soy <em class="h-acento">Huma.</em></h1>
           <p class="h-hero__intro">Te hago unas preguntas cortas y te cuento, sin jerga, cómo se regula la IA en Colombia y qué puedes hacer hoy en tu organización.</p>
           <button type="button" class="h-huma" id="huma-iniciar" aria-controls="huma-chat">
-            <svg class="h-huma__figura" viewBox="0 0 120 150" aria-hidden="true">
-              <path class="h-huma__arco" d="M18 62v34a42 42 0 0 0 84 0V62" fill="none" stroke="#5B3A9B" stroke-width="22" stroke-linecap="round"/>
-              <path d="M30 70v26a30 30 0 0 0 60 0V70" fill="none" stroke="#B9A3EE" stroke-width="6" stroke-linecap="round" opacity=".7"/>
-              <g class="h-huma__cabeza">
-                <circle cx="60" cy="30" r="24" fill="#C8553D"/>
-                <g class="h-huma__ojos" fill="#221A33"><circle cx="51" cy="28" r="3"/><circle cx="69" cy="28" r="3"/></g>
-                <path d="M51 38a10 7 0 0 0 18 0" fill="none" stroke="#221A33" stroke-width="3" stroke-linecap="round"/>
-              </g>
-            </svg>
+            <img class="h-huma__figura" id="huma-pose" src="/img/huma/saluda.webp" alt="" width="433" height="480">
             <span class="h-huma__texto">Toca a Huma para conversar</span>
           </button>
           <p class="h-secundario h-bienvenida__alt">¿Prefieres leer? <a href="/bienvenida/panorama/">Ver el panorama completo</a></p>
@@ -26,7 +18,7 @@
 
         <div class="h-card h-chat" id="huma-chat">
           <div class="h-chat__cabecera">
-            <svg viewBox="0 0 120 150" aria-hidden="true" class="h-chat__avatar"><path d="M18 62v34a42 42 0 0 0 84 0V62" fill="none" stroke="#5B3A9B" stroke-width="22" stroke-linecap="round"/><circle cx="60" cy="30" r="24" fill="#C8553D"/></svg>
+            <img class="h-chat__avatar" src="/img/huma/avatar.webp" alt="" width="40" height="40">
             <div><strong>Huma</strong><span>Guía de HUMANA</span></div>
             <button type="button" class="h-chat__reiniciar" id="huma-reiniciar">Empezar de nuevo</button>
           </div>

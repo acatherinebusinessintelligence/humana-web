@@ -408,17 +408,18 @@ p { margin: 0 0 1em; }
   transition: transform .2s, border-color .2s;
 }
 .h-huma:hover { transform: translateY(-2px); border-color: var(--h-lavanda); }
-.h-huma__figura { width: 84px; height: 105px; flex: none; }
+.h-huma__figura { width: 150px; height: auto; flex: none; }
 .h-huma__texto { font-weight: 800; font-size: 19px; text-align: left; }
 .h-huma--activa .h-huma__texto::after { content: " · conversando"; font-weight: 600; color: var(--h-piedra); font-size: 15px; }
-.h-huma__cabeza { transform-origin: 60px 54px; animation: huma-saludo 3.2s ease-in-out infinite; }
-.h-huma__ojos { transform-origin: 60px 28px; animation: huma-parpadeo 4.5s infinite; }
-@keyframes huma-saludo { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-7deg); } 40% { transform: rotate(6deg); } 60% { transform: rotate(0); } }
-@keyframes huma-parpadeo { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+.h-huma { padding: 12px 32px 12px 12px; border-radius: 32px; }
+.h-huma__figura { animation: huma-flota 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.h-huma__figura--cambio { animation: huma-entra .45s ease-out, huma-flota 3.6s ease-in-out .45s infinite; }
+@keyframes huma-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes huma-entra { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 
 .h-chat { padding: 0; display: flex; flex-direction: column; height: min(680px, calc(100vh - 140px)); min-height: 480px; overflow: hidden; }
 .h-chat__cabecera { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid rgba(34, 26, 51, 0.08); background: var(--h-hueso); }
-.h-chat__avatar { width: 34px; height: 42px; flex: none; }
+.h-chat__avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; object-fit: cover; background: var(--h-bruma); }
 .h-chat__cabecera div { display: grid; line-height: 1.2; }
 .h-chat__cabecera strong { color: var(--h-tinta); }
 .h-chat__cabecera span { font-size: 13px; color: var(--h-piedra); }
@@ -456,7 +457,7 @@ p { margin: 0 0 1em; }
   .h-huma { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .h-huma__cabeza, .h-huma__ojos, .h-chat__escribiendo span, .h-chat__burbuja { animation: none; }
+  .h-huma__figura, .h-huma__figura--cambio, .h-chat__escribiendo span, .h-chat__burbuja { animation: none; }
 }
 .h-chat__vacio { margin: auto; text-align: center; display: grid; gap: 16px; justify-items: center; color: var(--h-piedra); }
 .h-chat__vacio p { margin: 0; font-size: 17px; }
@@ -466,3 +467,10 @@ p { margin: 0 0 1em; }
   .h-chat__burbuja { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) { .h-chat__mensajes { scroll-behavior: auto; } }
+
+@media (min-width: 861px) {
+  .h-huma { flex-direction: column; align-items: center; gap: 8px; padding: 20px 28px 22px; }
+  .h-huma__figura { width: 260px; }
+  .h-huma__texto { text-align: center; }
+}
+@media (max-width: 860px) { .h-huma__figura { width: 120px; } }

@@ -32,6 +32,19 @@
     });
   }
 
+  // Poses de Huma (img/huma/*.webp) según el momento de la conversación.
+  var POSES = ["saluda", "piensa", "lista", "lee", "explica", "mundo", "celebra"];
+  POSES.forEach(function (n) { var i = new Image(); i.src = "/img/huma/" + n + ".webp"; });
+  function pose(nombre) {
+    var img = document.getElementById("huma-pose");
+    if (!img || img.getAttribute("data-pose") === nombre) return;
+    img.setAttribute("data-pose", nombre);
+    img.classList.remove("h-huma__figura--cambio");
+    void img.offsetWidth;
+    img.src = "/img/huma/" + nombre + ".webp";
+    img.classList.add("h-huma__figura--cambio");
+  }
+
   function bajar() {
     $mensajes.scrollTop = $mensajes.scrollHeight;
     // Las respuestas reducen el área de mensajes al aparecer: volver a bajar en el siguiente cuadro.
@@ -110,6 +123,7 @@
   // ------------------------------------------------------------------ conversación
 
   function saludo() {
+    pose("saluda");
     var hola = cfg.registrado
       ? ["¡Hola! Ya recibimos tu registro, gracias por sumarte a la comunidad.", "Soy Huma, la guía de HUMANA. ¿Cómo te llamas?"]
       : ["¡Hola! Soy Huma, la guía de HUMANA.", "Te voy a hacer unas preguntas cortas para contarte lo que más te sirve. ¿Cómo te llamas?"];
@@ -122,6 +136,7 @@
   }
 
   function preguntarPerfil() {
+    pose("piensa");
     var trato = estado.nombre ? "Encantada, " + estado.nombre + "." : "Perfecto, sigamos.";
     decir([trato, "¿Desde dónde te acercas a la IA?"]).then(function () {
       opciones([
@@ -149,6 +164,7 @@
   }
 
   function responderUso() {
+    pose("lista");
     var r = {
       si: ["Entonces hay algo importante: aunque Colombia todavía no tiene una ley general de IA, ya hay reglas que aplican.",
            ["Si esas herramientas usan datos de personas, rige la ", { b: "Ley 1581 de 2012" }, " de protección de datos. La autoridad, la Superintendencia de Industria y Comercio, ya dijo que esa ley aplica a cualquier tecnología, incluida la IA."]],
@@ -163,6 +179,7 @@
   }
 
   function menu(segunda) {
+    if (!segunda) pose("piensa");  // después de un tema o del registro, Huma conserva su última pose
     decir([segunda ? "¿Qué más te gustaría saber?" : "¿Qué te gustaría saber ahora?"]).then(function () {
       opciones([
         { t: "¿Hay una ley de IA en Colombia?", ir: tema("ley") },
@@ -206,8 +223,11 @@
     ]
   };
 
+  var POSE_TEMA = { ley: "lee", datos: "lee", mundo: "mundo", humana: "explica" };
+
   function tema(clave) {
     return function () {
+      pose(POSE_TEMA[clave] || "explica");
       decir(RESPUESTAS[clave].concat([["Si quieres leerlo con calma, está en el ", { a: "panorama completo", href: "/bienvenida/panorama/" }, "."]]))
         .then(function () { menu(true); });
     };
@@ -224,6 +244,7 @@
   ];
 
   function quiz() {
+    pose("lista");
     var si = 0, dudas = 0, i = 0;
     decir(["Vamos. Responde con lo primero que pienses: no hay respuestas malas."]).then(siguiente);
     function siguiente() {
@@ -237,6 +258,7 @@
       });
     }
     function resultado() {
+      pose("celebra");
       var msg;
       if (si === 5) msg = "¡Muy bien! Tienen bases sólidas. El siguiente paso es documentarlo y revisarlo con regularidad.";
       else if (si >= 3) msg = "Van por buen camino. Lo que respondiste con “no” o “no sé” es justo por donde seguir.";
@@ -258,6 +280,7 @@
   // ------------------------------------------------------------------ contacto dentro del chat
 
   function contacto() {
+    pose("explica");
     decir(["¡Con gusto! Déjame tus datos y te escribimos. También puedes hablar ya mismo por WhatsApp."]).then(function () {
       limpiar();
       var f = el("form", "h-chat__formulario");
@@ -301,7 +324,7 @@
           .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
           .then(function (res) {
             if (!res.ok || !res.j.ok) { aviso.textContent = (res.j && res.j.error) || "No pudimos guardar tus datos. Intenta de nuevo."; enviar.disabled = false; return; }
-            limpiar(); eco("Enviado ✓");
+            limpiar(); eco("Enviado ✓"); pose("celebra");
             decir([(estado.nombre ? "¡Gracias, " + estado.nombre + "!" : "¡Gracias!") + " Ya tenemos tus datos y te escribiremos pronto.",
                    "Mientras tanto, puedes seguir preguntándome."]).then(function () { menu(true); });
           })
