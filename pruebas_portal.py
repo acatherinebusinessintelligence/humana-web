@@ -231,6 +231,7 @@ class Interesados(unittest.TestCase):
         self.assertIn("Ley 1581 de 2012", self.c.get("/bienvenida/panorama/").get_data(as_text=True))
         self.assertIn("huma.js", self.c.get("/bienvenida/").get_data(as_text=True))
         self.assertEqual(self.c.get("/js/huma.js").status_code, 200)
+        self.assertEqual(self.c.get("/js/paises.js").status_code, 200)
         self.registrar(nombre="Luis Pérez", correo="LUIS@ejemplo.co")  # mismo correo: no duplica
         con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
         filas = con.execute("SELECT nombre, intereses, origen FROM interesados WHERE correo='luis@ejemplo.co'").fetchall()
@@ -301,7 +302,7 @@ class Interesados(unittest.TestCase):
 
     def test_registro_desde_el_chat(self):
         h = {"Accept": "application/json"}
-        r = self.c.post("/registro/", data=dict(nombre="Ana", correo="chat@ejemplo.co", origen="huma", perfil="pyme",
+        r = self.c.post("/registro/", data=dict(nombre="Ana", correo="chat@ejemplo.co", origen="huma", perfil="pyme", pais="paraguay",
                         autorizacion="si"), headers=h, environ_base={"REMOTE_ADDR": "10.2.2.2"})
         self.assertEqual(r.get_json(), {"ok": True})
         r = self.c.post("/registro/", data=dict(nombre="Ana", correo="chat2@ejemplo.co", autorizacion=""), headers=h,
@@ -309,8 +310,16 @@ class Interesados(unittest.TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertFalse(r.get_json()["ok"])
         con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
-        self.assertEqual(con.execute("SELECT origen, perfil FROM interesados WHERE correo='chat@ejemplo.co'").fetchone(), ("huma", "pyme"))
+        self.assertEqual(con.execute("SELECT origen, perfil, pais FROM interesados WHERE correo='chat@ejemplo.co'").fetchone(), ("huma", "pyme", "paraguay"))
         con.close()
+
+    def test_paises_coinciden(self):
+        """Las claves de países del servidor y de Huma (js/paises.js) deben ser las mismas."""
+        import contenido
+        js = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "js", "paises.js"), encoding="utf-8").read()
+        orden = re.search(r"orden: \[(.*?)\]", js, re.S).group(1)
+        claves_js = re.findall(r'"([a-z-]+)"', orden)
+        self.assertEqual(claves_js, [c for c, _ in contenido.PAISES])
 
     def test_whatsapp_visible(self):
         for url in ["/", "/registro/"]:

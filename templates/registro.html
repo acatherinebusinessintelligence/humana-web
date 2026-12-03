@@ -7,7 +7,7 @@
         <div>
           <p class="h-eyebrow">Mantengámonos en contacto</p>
           <h1>¿Te interesa una IA <em class="h-acento">a escala humana?</em></h1>
-          <p class="h-hero__intro">Déjanos tu nombre y tu correo (y tu celular, si quieres). Te escribiremos con lo que te interesa: cursos, talleres, consultoría o investigación.</p>
+          <p class="h-hero__intro">Déjanos tu nombre y tu correo (y tu celular, si quieres). Te escribiremos con lo que te interesa: cursos, talleres, consultoría o investigación, estés donde estés en América Latina.</p>
           <p class="h-secundario">¿Prefieres hablar ya? <a href="https://wa.me/{{ whatsapp.numero }}?text={{ whatsapp.mensaje|urlencode }}" target="_blank" rel="noopener">Escríbenos por WhatsApp<span class="h-salto-texto"> (abre en otra pestaña)</span></a>.</p>
         </div>
         <form class="h-card h-formulario h-registro__form" action="/registro/" method="post">
@@ -16,6 +16,12 @@
           <div class="h-campo"><label for="nombre">Nombre</label><input id="nombre" name="nombre" type="text" autocomplete="name" required></div>
           <div class="h-campo"><label for="correo">Correo</label><input id="correo" name="correo" type="email" autocomplete="email" inputmode="email" required></div>
           <div class="h-campo"><label for="telefono">Celular / WhatsApp (opcional)</label><input id="telefono" name="telefono" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="+57 300 000 0000"></div>
+          <div class="h-campo"><label for="pais">País</label>
+            <select id="pais" name="pais" required>
+              <option value="">Elige tu país</option>
+              {% for clave, nombre in paises %}<option value="{{ clave }}">{{ nombre }}</option>{% endfor %}
+            </select>
+          </div>
           <div class="h-campo"><label for="organizacion">Organización (opcional)</label><input id="organizacion" name="organizacion" type="text" autocomplete="organization"></div>
           <fieldset class="h-opciones">
             <legend>¿Qué te interesa? (opcional)</legend>

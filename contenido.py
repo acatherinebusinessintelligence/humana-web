@@ -143,3 +143,13 @@ WHATSAPP = {
 
 # Fecha de la última revisión del panorama regulatorio de /bienvenida/ (actualízala al revisar).
 REVISION_BIENVENIDA = "diciembre de 2026"
+
+# Países de América Latina (mismo orden y claves que js/paises.js).
+PAISES = [
+    ("argentina", "Argentina"), ("bolivia", "Bolivia"), ("brasil", "Brasil"), ("chile", "Chile"),
+    ("colombia", "Colombia"), ("costa-rica", "Costa Rica"), ("cuba", "Cuba"), ("ecuador", "Ecuador"),
+    ("el-salvador", "El Salvador"), ("guatemala", "Guatemala"), ("honduras", "Honduras"), ("mexico", "México"),
+    ("nicaragua", "Nicaragua"), ("panama", "Panamá"), ("paraguay", "Paraguay"), ("peru", "Perú"),
+    ("puerto-rico", "Puerto Rico"), ("republica-dominicana", "República Dominicana"), ("uruguay", "Uruguay"),
+    ("venezuela", "Venezuela"), ("otro", "Otro país"),
+]

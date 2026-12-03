@@ -474,3 +474,5 @@ p { margin: 0 0 1em; }
   .h-huma__texto { text-align: center; }
 }
 @media (max-width: 860px) { .h-huma__figura { width: 120px; } }
+.h-chat__select { flex: 1; min-width: 200px; font: inherit; font-size: 16px; min-height: 48px; padding: 0 14px; border-radius: var(--h-radio-pildora); border: 1.5px solid rgba(74, 63, 99, 0.35); background: var(--h-blanco); color: var(--h-tinta); }
+.h-registro select { font: inherit; font-size: 16px; min-height: 48px; padding: 0 14px; border-radius: var(--h-radio-sm); border: 1.5px solid rgba(74, 63, 99, 0.35); background: var(--h-blanco); color: var(--h-tinta); }

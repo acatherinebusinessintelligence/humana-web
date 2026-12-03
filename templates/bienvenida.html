@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Bienvenida · Conversa con Huma · Fundación HUMANA IA{% endblock %}
-{% block descripcion %}Conversa con Huma, la guía de HUMANA: te hace unas preguntas y te cuenta, en lenguaje sencillo, cómo se regula la IA en Colombia y por dónde empezar.{% endblock %}
+{% block descripcion %}Conversa con Huma, la guía de HUMANA: te hace unas preguntas y te cuenta, en lenguaje sencillo, cómo se regula la IA en tu país de América Latina y por dónde empezar.{% endblock %}
 {% block contenido %}
     <section class="h-seccion h-bienvenida" aria-labelledby="t-bienvenida">
       <div class="h-contenedor h-bienvenida__grilla">
@@ -8,12 +8,12 @@
           {% if nuevo %}<p class="h-estado"><span class="h-estado__punto" aria-hidden="true"></span>Registro recibido. ¡Gracias por sumarte!</p>{% endif %}
           <p class="h-eyebrow">Bienvenida a la comunidad</p>
           <h1 id="t-bienvenida">Hola, soy <em class="h-acento">Huma.</em></h1>
-          <p class="h-hero__intro">Te hago unas preguntas cortas y te cuento, sin jerga, cómo se regula la IA en Colombia y qué puedes hacer hoy en tu organización.</p>
+          <p class="h-hero__intro">Te hago unas preguntas cortas y te cuento, sin jerga, cómo se regula la IA en tu país y en América Latina, y qué puedes hacer hoy en tu organización.</p>
           <button type="button" class="h-huma" id="huma-iniciar" aria-controls="huma-chat">
             <img class="h-huma__figura" id="huma-pose" src="/img/huma/saluda.webp" alt="" width="433" height="480">
             <span class="h-huma__texto">Toca a Huma para conversar</span>
           </button>
-          <p class="h-secundario h-bienvenida__alt">¿Prefieres leer? <a href="/bienvenida/panorama/">Ver el panorama completo</a></p>
+          <p class="h-secundario h-bienvenida__alt">¿Prefieres leer? <a href="/bienvenida/panorama/">Ver el panorama completo de Colombia</a></p>
         </div>
 
         <div class="h-card h-chat" id="huma-chat">
@@ -39,5 +39,6 @@
         registrado: {{ 'true' if nuevo else 'false' }}
       };
     </script>
+    <script src="/js/paises.js" defer></script>
     <script src="/js/huma.js" defer></script>
 {% endblock %}

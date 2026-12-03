@@ -6,7 +6,12 @@
 
   var cfg = window.HUMANA || {};
   var $mensajes, $respuestas, $chat, $iniciar;
-  var estado = { nombre: "", perfil: "", usaIA: "" };
+  var P = window.HUMANA_PAISES || { orden: [], nombres: {}, resumenes: {}, GENERAL: { ley: [], datos: [] } };
+  var estado = { nombre: "", perfil: "", usaIA: "", pais: "" };
+
+  function nombrePais() { return estado.pais && estado.pais !== "otro" ? P.nombres[estado.pais] : ""; }
+  function enPais() { return nombrePais() ? "en " + nombrePais() : "en tu país"; }
+  function resumenPais() { return P.resumenes[estado.pais] || P.GENERAL; }
   var reducido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ------------------------------------------------------------------ utilidades de interfaz
@@ -120,25 +125,52 @@
     i.focus({ preventScroll: true });
   }
 
+  function pedirPais(alElegir) {
+    limpiar();
+    var f = el("form", "h-chat__entrada");
+    var l = el("label", "h-salto-texto", "Tu país"); l.htmlFor = "huma-pais";
+    var sel = el("select"); sel.id = "huma-pais"; sel.className = "h-chat__select";
+    var vacia = el("option", null, "Elige tu país"); vacia.value = ""; sel.appendChild(vacia);
+    P.orden.forEach(function (clave) { var o = el("option", null, P.nombres[clave]); o.value = clave; sel.appendChild(o); });
+    var b = el("button", "h-btn h-btn--compacto", "Continuar"); b.type = "submit";
+    f.appendChild(l); f.appendChild(sel); f.appendChild(b);
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!sel.value) { sel.focus(); return; }
+      limpiar(); eco(P.nombres[sel.value]); alElegir(sel.value);
+    });
+    $respuestas.appendChild(f);
+    bajar();
+    sel.focus({ preventScroll: true });
+  }
+
   // ------------------------------------------------------------------ conversación
 
   function saludo() {
     pose("saluda");
     var hola = cfg.registrado
       ? ["¡Hola! Ya recibimos tu registro, gracias por sumarte a la comunidad.", "Soy Huma, la guía de HUMANA. ¿Cómo te llamas?"]
-      : ["¡Hola! Soy Huma, la guía de HUMANA.", "Te voy a hacer unas preguntas cortas para contarte lo que más te sirve. ¿Cómo te llamas?"];
+      : ["¡Hola! Soy Huma, la guía de HUMANA.", "Te voy a hacer unas preguntas cortas para contarte lo que más te sirve según tu país. ¿Cómo te llamas?"];
     decir(hola).then(function () {
       pedirTexto("Tu nombre", "text", function (n) {
         estado.nombre = n.split(" ")[0].slice(0, 30);
-        preguntarPerfil();
+        preguntarPais();
       }, true);
+    });
+  }
+
+  function preguntarPais() {
+    pose("mundo");
+    var trato = estado.nombre ? "Encantada, " + estado.nombre + "." : "Perfecto, sigamos.";
+    decir([trato, "Trabajamos con toda América Latina. ¿Desde qué país nos escribes?"]).then(function () {
+      pedirPais(function (clave) { estado.pais = clave; preguntarPerfil(); });
     });
   }
 
   function preguntarPerfil() {
     pose("piensa");
-    var trato = estado.nombre ? "Encantada, " + estado.nombre + "." : "Perfecto, sigamos.";
-    decir([trato, "¿Desde dónde te acercas a la IA?"]).then(function () {
+    var saludoPais = nombrePais() ? "¡Qué bueno tenerte desde " + nombrePais() + "!" : "¡Qué bueno tenerte aquí!";
+    decir([saludoPais, "¿Desde dónde te acercas a la IA?"]).then(function () {
       opciones([
         { t: "Tengo una pyme u organización", ir: function () { estado.perfil = "pyme"; preguntarUso(); } },
         { t: "Trabajo en una empresa", ir: function () { estado.perfil = "empresa"; preguntarUso(); } },
@@ -166,8 +198,8 @@
   function responderUso() {
     pose("lista");
     var r = {
-      si: ["Entonces hay algo importante: aunque Colombia todavía no tiene una ley general de IA, ya hay reglas que aplican.",
-           ["Si esas herramientas usan datos de personas, rige la ", { b: "Ley 1581 de 2012" }, " de protección de datos. La autoridad, la Superintendencia de Industria y Comercio, ya dijo que esa ley aplica a cualquier tecnología, incluida la IA."]],
+      si: ["Entonces hay algo importante: aunque no exista una ley específica de IA, ya hay reglas que aplican.",
+           ["Si esas herramientas usan datos de personas, rige la ", { b: "ley de protección de datos" }, " " + enPais() + ". Te cuento cuál en un momento."]],
       algunas: ["Es lo más común: la gente adopta la IA antes que la organización.",
                 ["El riesgo es que se compartan datos de clientes o información interna sin control. Hacer una lista de qué se usa y para qué es el primer paso, y cuesta muy poco."]],
       no: ["Es un buen momento para empezar bien: entender la IA antes de adoptarla.",
@@ -182,36 +214,28 @@
     if (!segunda) pose("piensa");  // después de un tema o del registro, Huma conserva su última pose
     decir([segunda ? "¿Qué más te gustaría saber?" : "¿Qué te gustaría saber ahora?"]).then(function () {
       opciones([
-        { t: "¿Hay una ley de IA en Colombia?", ir: tema("ley") },
-        { t: "¿Qué pasa con los datos personales?", ir: tema("datos") },
+        { t: "¿Hay reglas para la IA " + enPais() + "?", ir: tema("ley") },
+        { t: "¿Qué pasa con los datos personales " + enPais() + "?", ir: tema("datos") },
         { t: "¿Qué dicen los marcos internacionales?", ir: tema("mundo") },
         { t: "Revisar mi organización en 5 preguntas", ir: quiz },
         { t: "¿Qué hace HUMANA?", ir: tema("humana") },
-        { t: "Quiero que me contacten", ir: contacto }
+        { t: "Quiero que me contacten", ir: contacto },
+        { t: "Cambiar de país", ir: function () {
+          decir(["Claro. ¿Qué país quieres revisar?"]).then(function () {
+            pedirPais(function (clave) { estado.pais = clave; menu(true); });
+          });
+        } }
       ]);
     });
   }
 
   var RESPUESTAS = {
-    ley: [
-      "Todavía no hay una ley general de IA, pero el país tiene una hoja de ruta clara:",
-      [{ b: "CONPES 3975 de 2019:" }, " la primera política de transformación digital e IA."],
-      [{ b: "Marco Ético para la IA (2021):" }, " diez principios, como transparencia, control humano de las decisiones, no discriminación y prevalencia de los derechos de niñas, niños y adolescentes."],
-      [{ b: "CONPES 4144 de 2025:" }, " la Política Nacional de IA, con 106 acciones."],
-      "En 2025 se presentaron en el Congreso proyectos para regular la IA y para actualizar la protección de datos frente a ella. Seguimos su trámite en HUMANA Radar.",
-      ["Y en la justicia ya hay un límite claro: la Corte Constitucional dijo en 2024 que la IA puede apoyar a los jueces, pero ", { b: "no reemplazar el juicio humano" }, "."]
-    ],
-    datos: [
-      "Esta es la parte que ya es obligatoria hoy.",
-      ["Con la ", { b: "Ley 1581 de 2012" }, ", para usar datos de una persona necesitas su autorización, una finalidad clara y avisarle. Vale también para los datos que entran a una IA."],
-      ["Además rige la ", { b: "responsabilidad demostrada" }, ": tienes que poder probar que tomaste medidas para cumplir, aunque el proceso sea automático."],
-      "Si los datos son financieros o crediticios, también aplica la Ley 1266 de 2008. Y la Superintendencia de Industria y Comercio puede investigar y sancionar."
-    ],
     mundo: [
       "Lo que pasa afuera también te toca, sobre todo si trabajas con socios de otros países.",
       [{ b: "OCDE y UNESCO:" }, " Colombia adoptó sus principios y recomendaciones de ética en IA."],
       [{ b: "Reglamento de IA de la Unión Europea (2024):" }, " clasifica los usos por riesgo y aplica a quien ofrezca IA en Europa, esté donde esté."],
-      [{ b: "Declaración de Santiago (2023):" }, " el compromiso latinoamericano por una IA ética, que Colombia firmó."],
+      [{ b: "Declaraciones de Santiago (2023) y Montevideo (2024):" }, " los compromisos de los gobiernos de América Latina y el Caribe por una IA ética."],
+      [{ b: "Convenio Marco del Consejo de Europa sobre IA (2024):" }, " el primer tratado vinculante sobre IA y derechos humanos. Uruguay fue el primer país latinoamericano en firmarlo."],
       "Nuestros frameworks Humano y Respeto se construyeron a partir de estos marcos."
     ],
     humana: [
@@ -228,8 +252,17 @@
   function tema(clave) {
     return function () {
       pose(POSE_TEMA[clave] || "explica");
-      decir(RESPUESTAS[clave].concat([["Si quieres leerlo con calma, está en el ", { a: "panorama completo", href: "/bienvenida/panorama/" }, "."]]))
-        .then(function () { menu(true); });
+      var lista;
+      if (clave === "ley" || clave === "datos") {
+        var r = resumenPais();
+        var intro = P.resumenes[estado.pais] ? ["Esto es lo principal " + enPais() + ":"] : [];
+        lista = intro.concat(r[clave]);
+        if (estado.pais === "colombia") lista.push(["Si quieres leerlo con calma, está en el ", { a: "panorama completo de Colombia", href: "/bienvenida/panorama/" }, "."]);
+        else lista.push("Las normas cambian: si vas a tomar decisiones, escríbenos y lo revisamos contigo para tu caso.");
+      } else {
+        lista = RESPUESTAS[clave];
+      }
+      decir(lista).then(function () { menu(true); });
     };
   }
 
@@ -318,6 +351,7 @@
         datos.append("telefono", t.value.trim());
         datos.append("origen", "huma");
         if (estado.perfil) datos.append("perfil", estado.perfil);
+        if (estado.pais) datos.append("pais", estado.pais);
         datos.append("autorizacion", cb.checked ? "si" : "");
         enviar.disabled = true;
         fetch("/registro/", { method: "POST", headers: { "Accept": "application/json" }, body: datos })
@@ -360,7 +394,7 @@
     var segundo = document.getElementById("huma-iniciar-2");
     if (segundo) segundo.addEventListener("click", abrir);
     document.getElementById("huma-reiniciar").addEventListener("click", function () {
-      $mensajes.textContent = ""; limpiar(); estado = { nombre: "", perfil: "", usaIA: "" };
+      $mensajes.textContent = ""; limpiar(); estado = { nombre: "", perfil: "", usaIA: "", pais: "" };
       iniciada = true; $iniciar.classList.add("h-huma--activa"); saludo();
     });
   });
