@@ -27,6 +27,9 @@
         <a href="/admin/transparencia/rte/" {% if s=='rte' %}aria-current="page"{% endif %}>RTE</a>
         <a href="/admin/documentos/" {% if s=='documentos' %}aria-current="page"{% endif %}>Documentos</a>
         {% endif %}
+        {% if ve_interesados %}
+        <a href="/admin/interesados/" {% if s=='interesados' %}aria-current="page"{% endif %}>Interesados</a>
+        {% endif %}
         {% if rol_actual == 'admin' %}
         <a href="/admin/perfiles/" {% if s in ('perfiles', 'perfil') %}aria-current="page"{% endif %}>Perfiles</a>
         <a href="/admin/mensajes/" {% if s=='mensajes' %}aria-current="page"{% endif %}>Mensajes</a>

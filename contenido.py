@@ -123,3 +123,20 @@ PERSONAS = {
 # Límites de los textos que cada persona escribe desde el panel.
 MAX_PALABRAS = 3000
 MAX_AHORA = 1500
+
+# Registro de interesados (/registro/, pensado para el código QR).
+INTERESES_REGISTRO = [
+    ("cursos", "Cursos y formación"),
+    ("talleres", "Talleres para equipos"),
+    ("consultoria", "Consultoría para mi organización"),
+    ("investigacion", "Investigación y alianzas académicas"),
+    ("radar", "Boletín HUMANA Radar"),
+    ("voluntariado", "Voluntariado e impacto social"),
+]
+
+# WhatsApp institucional.
+WHATSAPP = {
+    "numero": "573204299396",
+    "visible": "+57 320 429 9396",
+    "mensaje": "Hola, quiero saber más sobre HUMANA.",
+}

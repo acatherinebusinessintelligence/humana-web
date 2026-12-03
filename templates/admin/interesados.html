@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+{% set seccion = "interesados" %}
+{% block titulo %}Interesados{% endblock %}
+{% block contenido %}
+    <h1>Personas interesadas</h1>
+    <p class="h-secundario">Registros del formulario <a href="/registro/" target="_blank" rel="noopener">/registro/</a> (el del código QR). Datos protegidos por la Ley 1581: úsalos solo para contactar a estas personas sobre HUMANA.</p>
+
+    <div class="a-acciones">
+      <a class="h-btn h-btn--compacto" href="/admin/interesados/qr/">Ver e imprimir el código QR</a>
+      <a class="h-btn h-btn--sec h-btn--compacto" href="/admin/interesados/interesados.csv">Descargar en Excel (CSV)</a>
+    </div>
+
+    <nav class="a-filtros" aria-label="Filtrar por estado">
+      <a href="/admin/interesados/" {% if not estado %}aria-current="page"{% endif %}>Todos ({{ conteo.values()|sum }})</a>
+      {% for e in estados %}<a href="/admin/interesados/?estado={{ e|urlencode }}" {% if e == estado %}aria-current="page"{% endif %}>{{ e|capitalize }} ({{ conteo.get(e, 0) }})</a>{% endfor %}
+    </nav>
+
+    <section class="h-card a-bloque">
+      {% if filas %}
+      <div class="a-tabla-env"><table class="a-tabla">
+        <thead><tr><th>Persona</th><th>Le interesa</th><th>Origen y fecha</th><th>Seguimiento</th></tr></thead>
+        <tbody>
+        {% for r in filas %}
+          <tr id="i{{ r.id }}">
+            <td><strong>{{ r.nombre }}</strong><br><a href="mailto:{{ r.correo }}">{{ r.correo }}</a>{% if r.organizacion %}<br><span class="h-secundario">{{ r.organizacion }}</span>{% endif %}</td>
+            <td class="a-pequeno">{% for i in (r.intereses or '').split(',') if i %}{{ etiquetas.get(i, i) }}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</td>
+            <td class="a-pequeno">{{ r.origen or 'directo' }}<br>{{ r.fecha_utc[:10] }}{% if r.actualizado_utc[:10] != r.fecha_utc[:10] %}<br>Volvió: {{ r.actualizado_utc[:10] }}{% endif %}</td>
+            <td>
+              <form method="post" action="/admin/interesados/{{ r.id }}" class="a-seguimiento">
+                <input type="hidden" name="csrf" value="{{ token_csrf() }}">
+                <input type="hidden" name="filtro" value="{{ estado }}">
+                <label class="h-salto-texto" for="estado-{{ r.id }}">Estado de {{ r.nombre }}</label>
+                <select id="estado-{{ r.id }}" name="estado">{% for e in estados %}<option value="{{ e }}" {% if e == r.estado %}selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+                <label class="h-salto-texto" for="nota-{{ r.id }}">Nota sobre {{ r.nombre }}</label>
+                <input id="nota-{{ r.id }}" name="nota" value="{{ r.nota or '' }}" placeholder="Nota (quién contactó, cuándo…)" maxlength="500">
+                <button type="submit" class="a-btn-texto">Guardar</button>
+              </form>
+              {% if rol_actual == 'admin' %}
+              <form method="post" action="/admin/interesados/{{ r.id }}/borrar" onsubmit="return confirm('¿Borrar definitivamente los datos de esta persona? No se puede deshacer.')">
+                <input type="hidden" name="csrf" value="{{ token_csrf() }}">
+                <button type="submit" class="a-btn-texto a-btn-peligro">Borrar datos</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+      <p class="a-vacio">{% if estado %}No hay personas en estado "{{ estado }}".{% else %}Aún no hay registros. Comparte el código QR para empezar.{% endif %}</p>
+      {% endif %}
+    </section>
+    <p class="a-nota">"Borrar datos" es para cuando una persona pide que eliminen su información (derecho de supresión, Ley 1581). Si una persona se registra dos veces con el mismo correo, se actualiza su registro en lugar de duplicarlo.</p>
+{% endblock %}

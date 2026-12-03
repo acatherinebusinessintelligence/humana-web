@@ -50,6 +50,9 @@ INTERESES = {
 }
 CORREO_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 LIMITE_CONTACTO_HORA = 5
+LIMITE_REGISTRO_HORA = 10
+ORIGEN_RE = re.compile(r"^[a-z0-9-]{1,40}$")
+ESTADOS_INTERESADO = ["nuevo", "contactado", "en conversación", "descartado"]
 LIMITE_INGRESO_15MIN = 5
 MAX_CONTACTO = 32 * 1024
 MAX_PDF = 20 * 1024 * 1024
@@ -103,6 +106,11 @@ def _abrir():
             categoria TEXT NOT NULL, titulo TEXT NOT NULL, version INTEGER NOT NULL,
             estado TEXT NOT NULL, archivo TEXT NOT NULL, tamano INTEGER NOT NULL,
             subido_por TEXT NOT NULL, nota TEXT, publicado_utc TEXT);
+        CREATE TABLE IF NOT EXISTS interesados (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, fecha_utc TEXT NOT NULL, actualizado_utc TEXT NOT NULL,
+            nombre TEXT NOT NULL, correo TEXT NOT NULL UNIQUE, organizacion TEXT, intereses TEXT,
+            origen TEXT, autorizacion INTEGER NOT NULL, ip TEXT,
+            estado TEXT NOT NULL DEFAULT 'nuevo', nota TEXT);
         CREATE TABLE IF NOT EXISTS perfiles (
             slug TEXT PRIMARY KEY, en_sus_palabras TEXT, ahora TEXT, visible INTEGER NOT NULL DEFAULT 1,
             actualizado_utc TEXT, actualizado_por TEXT);
@@ -185,9 +193,22 @@ def requiere_sesion(*roles):
     return decorador
 
 
+def requiere_interesados(f):
+    """Ver interesados: administradora o usuarios con el permiso 'interesados'. Sin sesión: 404."""
+    @wraps(f)
+    def envoltura(*args, **kwargs):
+        if "usuario" not in session:
+            abort(404)
+        if not session.get("interesados"):
+            abort(403)
+        return f(*args, **kwargs)
+    return envoltura
+
+
 @app.context_processor
 def contexto_admin():
-    return {"usuario_actual": session.get("usuario"), "rol_actual": session.get("rol")}
+    return {"usuario_actual": session.get("usuario"), "rol_actual": session.get("rol"),
+            "ve_interesados": session.get("interesados", False), "whatsapp": contenido.WHATSAPP}
 
 
 # ---------------------------------------------------------------- páginas públicas
@@ -301,6 +322,56 @@ def contacto():
     return redirect("/gracias/", code=303)
 
 
+@app.get("/registro/")
+def registro():
+    origen = request.args.get("origen", "").strip().lower()
+    return render_template("registro.html", origen=origen if ORIGEN_RE.match(origen) else "",
+                           opciones=contenido.INTERESES_REGISTRO)
+
+
+@app.post("/registro/")
+def registro_enviar():
+    if (request.content_length or 0) > MAX_CONTACTO:
+        abort(413)
+    f = request.form
+    if f.get("sitio_web"):  # campo trampa
+        return redirect("/registro/gracias/", code=303)
+    nombre = f.get("nombre", "").strip()[:120]
+    correo = f.get("correo", "").strip().lower()[:200]
+    organizacion = f.get("organizacion", "").strip()[:160]
+    validos = {clave for clave, _ in contenido.INTERESES_REGISTRO}
+    intereses = ",".join(i for i in f.getlist("intereses") if i in validos)
+    origen = f.get("origen", "").strip().lower()
+    origen = origen if ORIGEN_RE.match(origen) else ""
+
+    def aviso(titulo, texto, codigo=400):
+        return render_template("aviso.html", titulo=titulo, texto=texto, volver="/registro/"), codigo
+
+    if not nombre or not CORREO_RE.match(correo):
+        return aviso("Revisa tus datos", "Necesitamos tu nombre y un correo válido.")
+    if f.get("autorizacion") != "si":
+        return aviso("Falta tu autorización",
+                     "Para contactarte necesitamos que autorices el tratamiento de tus datos (Ley 1581 de 2012).")
+    if excede_limite("registro:" + ip_cliente(), LIMITE_REGISTRO_HORA, 3600):
+        return aviso("Vamos más despacio", "Recibimos varios registros seguidos. Intenta de nuevo en una hora.", 429)
+
+    t = ahora()
+    with conexion() as con:
+        con.execute(
+            "INSERT INTO interesados (fecha_utc, actualizado_utc, nombre, correo, organizacion, intereses, origen,"
+            " autorizacion, ip) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)"
+            " ON CONFLICT(correo) DO UPDATE SET actualizado_utc=excluded.actualizado_utc, nombre=excluded.nombre,"
+            " organizacion=excluded.organizacion, intereses=excluded.intereses, autorizacion=1",
+            (t, t, nombre, correo, organizacion, intereses, origen, ip_cliente()),
+        )
+    return redirect("/registro/gracias/", code=303)
+
+
+@app.get("/registro/gracias/")
+def registro_gracias():
+    return render_template("registro_gracias.html")
+
+
 # ---------------------------------------------------------------- panel privado
 
 @app.route("/admin/ingresar", methods=["GET", "POST"])
@@ -319,6 +390,7 @@ def ingresar():
             session["usuario"] = usuario
             session["rol"] = datos.get("rol", "lector")
             session["perfil"] = datos.get("perfil")
+            session["interesados"] = datos.get("rol") == "admin" or bool(datos.get("interesados"))
             auditar("ingreso", usuario=usuario)
             if session["rol"] == "aliada":
                 return redirect(url_for("editar_perfil", slug=session["perfil"]))
@@ -522,6 +594,79 @@ def editar_perfil(slug):
 def perfiles():
     return render_template("admin/perfiles.html", personas=contenido.PERSONAS,
                            propios={s: leer_perfil(s) for s in contenido.PERSONAS})
+
+
+def _filtro_interesados():
+    estado = request.args.get("estado", "")
+    return estado if estado in ESTADOS_INTERESADO else ""
+
+
+@app.get("/admin/interesados/")
+@requiere_interesados
+def interesados():
+    estado = _filtro_interesados()
+    with conexion() as con:
+        sql, args = "SELECT * FROM interesados", []
+        if estado:
+            sql += " WHERE estado = ?"
+            args.append(estado)
+        filas = con.execute(sql + " ORDER BY id DESC", args).fetchall()
+        conteo = {r["estado"]: r["n"] for r in con.execute("SELECT estado, COUNT(*) n FROM interesados GROUP BY estado")}
+    etiquetas = dict(contenido.INTERESES_REGISTRO)
+    return render_template("admin/interesados.html", filas=filas, estado=estado, estados=ESTADOS_INTERESADO,
+                           conteo=conteo, etiquetas=etiquetas)
+
+
+@app.post("/admin/interesados/<int:iid>")
+@requiere_interesados
+def actualizar_interesado(iid):
+    validar_csrf()
+    estado = request.form.get("estado")
+    nota = request.form.get("nota", "").strip()[:500]
+    if estado not in ESTADOS_INTERESADO:
+        abort(400)
+    with conexion() as con:
+        if not con.execute("SELECT 1 FROM interesados WHERE id=?", (iid,)).fetchone():
+            abort(404)
+        con.execute("UPDATE interesados SET estado=?, nota=? WHERE id=?", (estado, nota, iid))
+    auditar("interesado", f"{iid}: {estado}")
+    return redirect(url_for("interesados", estado=request.form.get("filtro") or None) + f"#i{iid}", code=303)
+
+
+@app.post("/admin/interesados/<int:iid>/borrar")
+@requiere_sesion("admin")
+def borrar_interesado(iid):
+    """Supresión de datos a solicitud del titular (Ley 1581)."""
+    validar_csrf()
+    with conexion() as con:
+        con.execute("DELETE FROM interesados WHERE id=?", (iid,))
+    auditar("interesado_borrado", str(iid))
+    return redirect(url_for("interesados"), code=303)
+
+
+@app.get("/admin/interesados/interesados.csv")
+@requiere_interesados
+def interesados_csv():
+    import csv
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["id", "fecha_registro_utc", "nombre", "correo", "organizacion", "intereses", "origen", "estado", "nota"])
+    etiquetas = dict(contenido.INTERESES_REGISTRO)
+    with conexion() as con:
+        for r in con.execute("SELECT * FROM interesados ORDER BY id"):
+            intereses = "; ".join(etiquetas.get(i, i) for i in (r["intereses"] or "").split(",") if i)
+            w.writerow([r["id"], r["fecha_utc"], r["nombre"], r["correo"], r["organizacion"], intereses,
+                        r["origen"], r["estado"], r["nota"]])
+    auditar("interesados_csv")
+    datos = ("\ufeff" + buf.getvalue()).encode("utf-8")
+    return send_file(io.BytesIO(datos), mimetype="text/csv", as_attachment=True,
+                     download_name="interesados-" + datetime.now().strftime("%Y%m%d") + ".csv")
+
+
+@app.get("/admin/interesados/qr/")
+@requiere_interesados
+def interesados_qr():
+    return render_template("admin/qr.html")
 
 
 @app.get("/admin/mensajes/")

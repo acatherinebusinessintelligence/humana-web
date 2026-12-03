@@ -6,6 +6,7 @@ Uso en una consola Bash de PythonAnywhere:
     python3 ~/humana-web/gestionar_usuarios.py crear carolina --rol aliada --perfil carolina-medina
     python3 ~/humana-web/gestionar_usuarios.py crear martha --rol aliada --perfil martha-flores
     python3 ~/humana-web/gestionar_usuarios.py clave alejandra        # cambiar contraseña
+    python3 ~/humana-web/gestionar_usuarios.py permiso carolina --interesados si   # ver personas interesadas
     python3 ~/humana-web/gestionar_usuarios.py listar
     python3 ~/humana-web/gestionar_usuarios.py borrar contador
 
@@ -13,6 +14,10 @@ Roles:
     admin   ve todo, sube documentos, cambia estados, lee mensajes, descarga el respaldo
     lector  solo consulta transparencia, RTE y documentos (pensado para el contador)
     aliada  solo edita los textos de su propio perfil público (/equipo/<perfil>/)
+
+Permiso adicional:
+    --interesados si   permite ver y hacer seguimiento a las personas registradas con el código QR
+                       (la administradora siempre lo tiene; borrar datos es solo de la administradora)
 
 Las contraseñas se guardan cifradas en ~/humana-datos/usuarios.json; nunca en el repositorio.
 """
@@ -58,6 +63,9 @@ def main():
     c.add_argument("--rol", choices=["admin", "lector", "aliada"], required=True)
     c.add_argument("--perfil", help="Solo para aliadas: carolina-medina, martha-flores o alejandra-montana")
     sub.add_parser("listar")
+    pm = sub.add_parser("permiso")
+    pm.add_argument("usuario")
+    pm.add_argument("--interesados", choices=["si", "no"], required=True)
     b = sub.add_parser("borrar")
     b.add_argument("usuario")
     k = sub.add_parser("clave")
@@ -88,6 +96,12 @@ def main():
         usuarios[nombre]["hash"] = pedir_clave()
         guardar(usuarios)
         print(f"Contraseña de '{nombre}' actualizada.")
+    elif a.orden == "permiso":
+        if nombre not in usuarios:
+            sys.exit(f"'{nombre}' no existe.")
+        usuarios[nombre]["interesados"] = a.interesados == "si"
+        guardar(usuarios)
+        print(f"Permiso de interesados para '{nombre}': {a.interesados}. Debe salir y volver a ingresar.")
     elif a.orden == "borrar":
         if usuarios.pop(nombre, None) is None:
             sys.exit(f"'{nombre}' no existe.")
@@ -97,7 +111,8 @@ def main():
         if not usuarios:
             print("No hay usuarios. Crea el primero con: crear <usuario> --rol admin")
         for u, d in sorted(usuarios.items()):
-            print(f"{u:20} {d['rol']:8} {d.get('perfil', '')}")
+            extra = " · ve interesados" if d.get("interesados") else ""
+            print(f"{u:20} {d['rol']:8} {d.get('perfil', '')}{extra}")
 
 
 if __name__ == "__main__":

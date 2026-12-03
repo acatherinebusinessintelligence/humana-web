@@ -30,9 +30,10 @@ Cuando una versión se aprueba, se lleva de `interno/web-v2` a `origin/main` y e
 
 ## Páginas
 
-- **Públicas:** `/` · `/fundacion/` · `/investigacion/` · `/privacidad/` · perfiles `/equipo/alejandra-montana/`, `/equipo/carolina-medina/` (con su sello RESPETO), `/equipo/martha-flores/`
+- **Públicas:** `/` · `/fundacion/` · `/investigacion/` · `/privacidad/` · `/registro/` (registro de interesados, código QR en `img/qr-registro.svg|png`) · perfiles `/equipo/alejandra-montana/`, `/equipo/carolina-medina/` (con su sello RESPETO), `/equipo/martha-flores/`
 - **Privadas** (requieren sesión; sin ella responden 404): `/admin/` · `/admin/transparencia/` ·
-  `/admin/transparencia/rte/` · `/admin/documentos/` · `/admin/mensajes/` · `/admin/auditoria/` · `/admin/respaldo.zip`
+  `/admin/transparencia/rte/` · `/admin/documentos/` · `/admin/interesados/` · `/admin/perfiles/` · `/admin/mensajes/` ·
+  `/admin/auditoria/` · `/admin/respaldo.zip`
 - **Ingreso al panel:** `/admin/ingresar` (no está enlazado desde el sitio: guárdalo en favoritos)
 
 ## Datos privados (`~/humana-datos/`, fuera de Git)
@@ -56,6 +57,7 @@ python3 ~/humana-web/gestionar_usuarios.py crear alejandra --rol admin
 python3 ~/humana-web/gestionar_usuarios.py crear contador --rol lector
 python3 ~/humana-web/gestionar_usuarios.py crear carolina --rol aliada --perfil carolina-medina
 python3 ~/humana-web/gestionar_usuarios.py crear martha --rol aliada --perfil martha-flores
+python3 ~/humana-web/gestionar_usuarios.py permiso carolina --interesados si
 python3 ~/humana-web/gestionar_usuarios.py listar
 ```
 
@@ -64,6 +66,8 @@ python3 ~/humana-web/gestionar_usuarios.py listar
 - `aliada`: solo edita los textos "Lo que hago" y "En qué estoy trabajando ahora" de su propio perfil.
   Se crea con `crear carolina --rol aliada --perfil carolina-medina`. La tarjeta con credenciales
   está en `templates/personas/<perfil>.html` y la mantiene la administradora.
+- Permiso `--interesados si`: ver y hacer seguimiento a las personas registradas con el QR. La
+  administradora siempre lo tiene; solo ella puede borrar datos. El WhatsApp se cambia en `contenido.py`.
 
 ## Publicar en PythonAnywhere
 

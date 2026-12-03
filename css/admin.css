@@ -66,3 +66,14 @@
 .a-ayuda { margin: 0; font-size: 14px; color: var(--h-piedra); }
 .a-form textarea { font: inherit; font-size: 16px; color: var(--h-tinta); background: var(--h-blanco); border: 1.5px solid rgba(74, 63, 99, 0.35); border-radius: var(--h-radio-sm); padding: 12px 14px; resize: vertical; line-height: 1.55; }
 code { font-size: 13px; background: var(--h-hueso); padding: 2px 6px; border-radius: 6px; overflow-wrap: anywhere; }
+.a-acciones { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 8px; }
+.a-filtros { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 16px 0 0; font-size: 15px; }
+.a-filtros a { font-weight: 600; padding: 8px 0; }
+.a-filtros a[aria-current="page"] { color: var(--h-tinta); box-shadow: inset 0 -2px 0 var(--h-jacaranda); }
+.a-seguimiento { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.a-seguimiento select, .a-seguimiento input { font: inherit; font-size: 14px; min-height: 36px; border-radius: 8px; border: 1.5px solid rgba(74, 63, 99, 0.35); padding: 0 8px; background: var(--h-blanco); }
+.a-seguimiento input { min-width: 180px; flex: 1; }
+.a-btn-peligro { color: var(--h-arcilla-profunda); font-size: 14px; padding: 6px 0; }
+.a-qr { display: grid; grid-template-columns: 320px 1fr; gap: 32px; align-items: start; }
+.a-qr img { background: var(--h-blanco); border-radius: var(--h-radio-sm); }
+@media (max-width: 760px) { .a-qr { grid-template-columns: 1fr; } }

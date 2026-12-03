@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}¡Gracias! · Fundación HUMANA IA{% endblock %}
+{% block meta_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block contenido %}
+    <section class="h-hero">
+      <div class="h-contenedor">
+        <div class="h-hero__texto">
+          <p class="h-eyebrow">Registro recibido</p>
+          <h1>Gracias por <em class="h-acento">acercarte.</em></h1>
+          <p class="h-hero__intro">Te escribiremos pronto. Mientras tanto, conoce lo que hacemos.</p>
+          <div class="h-acciones">
+            <a class="h-btn" href="/">Conoce HUMANA</a>
+            <a class="h-btn h-btn--sec" href="https://wa.me/{{ whatsapp.numero }}?text={{ whatsapp.mensaje|urlencode }}" target="_blank" rel="noopener">Escríbenos por WhatsApp<span class="h-salto-texto"> (abre en otra pestaña)</span></a>
+          </div>
+        </div>
+      </div>
+      <div class="h-capas" aria-hidden="true"></div>
+    </section>
+{% endblock %}

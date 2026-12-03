@@ -281,7 +281,8 @@
           <p class="h-eyebrow">Hablemos</p>
           <h2 id="t-contacto">¿Por dónde quiere empezar tu organización?</h2>
           <p>Cuéntanos tu contexto y te proponemos el curso, taller o acompañamiento que mejor se ajuste. La primera conversación es para entender, no para vender.</p>
-          <p><span class="h-pendiente">[Pendiente: correo de contacto · WhatsApp]</span></p>
+          <p><a class="h-whatsapp" href="https://wa.me/{{ whatsapp.numero }}?text={{ whatsapp.mensaje|urlencode }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1a4 4 0 0 1-2-2l1-1-1-2z"/></svg>WhatsApp {{ whatsapp.visible }}<span class="h-salto-texto"> (abre en otra pestaña)</span></a></p>
+          <p class="h-secundario">¿Solo quieres que te tengamos en cuenta? <a href="/registro/">Déjanos tu correo</a>.</p>
         </div>
         <form class="h-cristal h-formulario" action="/contacto" method="post" aria-describedby="nota-form">
           <div class="h-trampa" aria-hidden="true"><label for="sitio_web">No llenes este campo</label><input id="sitio_web" name="sitio_web" type="text" tabindex="-1" autocomplete="off"></div>

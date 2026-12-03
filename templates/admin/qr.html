@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% set seccion = "interesados" %}
+{% block titulo %}Código QR{% endblock %}
+{% block contenido %}
+    <h1>Código QR del registro</h1>
+    <p class="h-secundario">Quien lo escanee llega a <strong>https://www.humanaia.org/registro/</strong> y puede dejar su nombre y correo. Los registros aparecen en <a href="/admin/interesados/">Interesados</a> con origen "qr".</p>
+    <div class="h-card a-bloque a-qr">
+      <img src="/img/qr-registro.svg" alt="Código QR hacia www.humanaia.org/registro" width="320" height="320">
+      <div>
+        <h2 class="a-h2">Descargar</h2>
+        <ul class="a-lista">
+          <li><a href="/img/qr-registro.svg" download>SVG (para imprimir en cualquier tamaño)</a></li>
+          <li><a href="/img/qr-registro.png" download>PNG (para presentaciones y redes)</a></li>
+        </ul>
+        <p class="a-nota">Consejo: imprímelo de al menos 3 × 3 cm y acompáñalo de un texto como "Escanea y déjanos tu correo". Pruébalo con tu celular antes de imprimir muchas copias.</p>
+        <p class="a-nota">¿Quieres saber de qué evento viene cada registro? Pide un código QR por evento (por ejemplo, <code>/registro/?origen=bintec-2027</code>) y el origen aparecerá en la lista.</p>
+      </div>
+    </div>
+{% endblock %}

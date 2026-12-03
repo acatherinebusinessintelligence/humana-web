@@ -21,6 +21,7 @@ with open(os.path.join(TMP, "usuarios.json"), "w") as f:
         "alejandra": {"rol": "admin", "hash": generate_password_hash("clave-admin-segura")},
         "contador": {"rol": "lector", "hash": generate_password_hash("clave-lector-segura")},
         "carolina": {"rol": "aliada", "perfil": "carolina-medina", "hash": generate_password_hash("clave-aliada-segura")},
+        "carolina2": {"rol": "aliada", "perfil": "carolina-medina", "interesados": True, "hash": generate_password_hash("clave-aliada-segura")},
     }, f)
 
 import flask_app  # noqa: E402
@@ -205,6 +206,64 @@ class Perfiles(unittest.TestCase):
     def test_lector_no_edita_perfiles(self):
         ingresar(self.c, "contador", "clave-lector-segura")
         self.assertEqual(self.c.get("/admin/perfil/carolina-medina/").status_code, 403)
+
+
+class Interesados(unittest.TestCase):
+    def setUp(self):
+        flask_app._marcas.clear()
+        self.c = flask_app.app.test_client()
+
+    def registrar(self, **extra):
+        datos = dict(nombre="Luis", correo="luis@ejemplo.co", intereses=["cursos", "inventado"],
+                     origen="qr", autorizacion="si")
+        datos.update(extra)
+        return self.c.post("/registro/", data=datos, environ_base={"REMOTE_ADDR": "10.1.1.1"})
+
+    def test_registro_publico(self):
+        r = self.c.get("/registro/?origen=qr")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('value="qr"', r.get_data(as_text=True))
+        self.assertIn('value=""', self.c.get("/registro/?origen=<script>").get_data(as_text=True))
+        r = self.registrar()
+        self.assertEqual(r.headers["Location"], "/registro/gracias/")
+        self.assertEqual(self.c.get("/registro/gracias/").status_code, 200)
+        self.registrar(nombre="Luis Pérez", correo="LUIS@ejemplo.co")  # mismo correo: no duplica
+        con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
+        filas = con.execute("SELECT nombre, intereses, origen FROM interesados WHERE correo='luis@ejemplo.co'").fetchall()
+        con.close()
+        self.assertEqual(filas, [("Luis Pérez", "cursos", "qr")])
+        self.assertEqual(self.registrar(autorizacion="", correo="otra@ejemplo.co").status_code, 400)
+        self.assertEqual(self.registrar(correo="no-es-correo").status_code, 400)
+
+    def test_permisos(self):
+        self.registrar(correo="ana.p@ejemplo.co")
+        self.assertEqual(self.c.get("/admin/interesados/").status_code, 404)
+        ingresar(self.c, "carolina", "clave-aliada-segura")
+        self.assertEqual(self.c.get("/admin/interesados/").status_code, 403)
+        self.c.post("/admin/salir", data={"csrf": csrf(self.c, "/admin/perfil/carolina-medina/")})
+        ingresar(self.c, "carolina2", "clave-aliada-segura")
+        html = self.c.get("/admin/interesados/").get_data(as_text=True)
+        self.assertIn("ana.p@ejemplo.co", html)
+        self.assertNotIn("/borrar", html)  # solo la administradora borra
+        self.assertIn("ana.p@ejemplo.co", self.c.get("/admin/interesados/interesados.csv").get_data(as_text=True))
+        self.assertEqual(self.c.get("/admin/interesados/qr/").status_code, 200)
+
+    def test_admin_seguimiento_y_borrado(self):
+        self.registrar(correo="borrar@ejemplo.co")
+        ingresar(self.c, "alejandra", "clave-admin-segura")
+        con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
+        iid = con.execute("SELECT id FROM interesados WHERE correo='borrar@ejemplo.co'").fetchone()[0]
+        t = csrf(self.c, "/admin/interesados/")
+        self.c.post(f"/admin/interesados/{iid}", data={"csrf": t, "estado": "contactado", "nota": "Llamada 3/12"})
+        self.assertEqual(con.execute("SELECT estado, nota FROM interesados WHERE id=?", (iid,)).fetchone(), ("contactado", "Llamada 3/12"))
+        self.assertEqual(self.c.post(f"/admin/interesados/{iid}", data={"csrf": t, "estado": "otro"}).status_code, 400)
+        self.c.post(f"/admin/interesados/{iid}/borrar", data={"csrf": t})
+        self.assertIsNone(con.execute("SELECT 1 FROM interesados WHERE id=?", (iid,)).fetchone())
+        con.close()
+
+    def test_whatsapp_visible(self):
+        for url in ["/", "/registro/"]:
+            self.assertIn("https://wa.me/573204299396", self.c.get(url).get_data(as_text=True), url)
 
 
 if __name__ == "__main__":
