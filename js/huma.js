@@ -148,9 +148,10 @@
 
   function saludo() {
     pose("saluda");
+    var explica = "Te ayudo a entender cómo se regula la inteligencia artificial en tu país y qué puedes hacer en tu organización. Son solo tres preguntas.";
     var hola = cfg.registrado
-      ? ["¡Hola! Ya recibimos tu registro, gracias por sumarte a la comunidad.", "Soy Huma, la guía de HUMANA. ¿Cómo te llamas?"]
-      : ["¡Hola! Soy Huma, la guía de HUMANA.", "Te voy a hacer unas preguntas cortas para contarte lo que más te sirve según tu país. ¿Cómo te llamas?"];
+      ? ["¡Hola! Ya recibimos tu registro, gracias por sumarte a la comunidad.", "Soy Huma, la guía de HUMANA. " + explica, "Para empezar, ¿cómo te llamas?"]
+      : ["¡Hola! Soy Huma, la guía de HUMANA.", explica, "Para empezar, ¿cómo te llamas?"];
     decir(hola).then(function () {
       pedirTexto("Tu nombre", "text", function (n) {
         estado.nombre = n.split(" ")[0].slice(0, 30);
