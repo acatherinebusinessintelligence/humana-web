@@ -18,6 +18,7 @@ Cuando una versión se aprueba, se lleva de `interno/web-v2` a `origin/main` y e
 | Archivo | Contenido |
 |---|---|
 | `flask_app.py` | Rutas públicas, formulario de contacto y panel privado `/admin/` |
+| `js/huma.js` | Huma, la guía conversacional de `/bienvenida/`: preguntas, respuestas (bloque `RESPUESTAS`), autoevaluación de 5 preguntas y registro dentro del chat. Respuestas escritas por el equipo, sin modelo de IA |
 | `contenido.py` | Fichas de investigación y matriz del RTE (editar aquí para añadir publicaciones) |
 | `templates/` | Páginas: `base.html` (encabezado y pie comunes), `inicio`, `fundacion`, `investigacion`, `privacidad`, `gracias` |
 | `templates/admin/` | Panel privado: ingreso, inicio, transparencia, RTE, documentos, mensajes, auditoría |
@@ -30,7 +31,7 @@ Cuando una versión se aprueba, se lleva de `interno/web-v2` a `origin/main` y e
 
 ## Páginas
 
-- **Públicas:** `/` · `/fundacion/` · `/investigacion/` · `/privacidad/` · `/registro/` (registro de interesados, código QR en `img/qr-registro.svg|png`) · perfiles `/equipo/alejandra-montana/`, `/equipo/carolina-medina/` (con su sello RESPETO), `/equipo/martha-flores/`
+- **Públicas:** `/` · `/fundacion/` · `/investigacion/` · `/privacidad/` · `/registro/` (registro de interesados, código QR en `img/qr-registro.svg|png`) · `/bienvenida/` (Huma) · `/bienvenida/panorama/` · perfiles `/equipo/alejandra-montana/`, `/equipo/carolina-medina/` (con su sello RESPETO), `/equipo/martha-flores/`
 - **Privadas** (requieren sesión; sin ella responden 404): `/admin/` · `/admin/transparencia/` ·
   `/admin/transparencia/rte/` · `/admin/documentos/` · `/admin/interesados/` · `/admin/perfiles/` · `/admin/mensajes/` ·
   `/admin/auditoria/` · `/admin/respaldo.zip`

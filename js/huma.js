@@ -1,0 +1,344 @@
+/* Huma · guía conversacional de la Fundación HUMANA IA.
+   Conversación guiada con respuestas escritas por el equipo (no es un modelo de IA): no envía datos
+   a terceros y solo dice lo que está verificado. Para cambiar textos, edita los bloques de RESPUESTAS. */
+(function () {
+  "use strict";
+
+  var cfg = window.HUMANA || {};
+  var $mensajes, $respuestas, $chat, $iniciar;
+  var estado = { nombre: "", perfil: "", usaIA: "" };
+  var reducido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ------------------------------------------------------------------ utilidades de interfaz
+
+  function el(tag, clase, texto) {
+    var n = document.createElement(tag);
+    if (clase) n.className = clase;
+    if (texto) n.textContent = texto;
+    return n;
+  }
+
+  // Un mensaje es texto plano o una lista de piezas: "texto", {b: "negrita"}, {a: "texto", href: "url"}.
+  function pintar(contenido, nodo) {
+    (Array.isArray(contenido) ? contenido : [contenido]).forEach(function (p) {
+      if (typeof p === "string") nodo.appendChild(document.createTextNode(p));
+      else if (p.b) nodo.appendChild(el("strong", null, p.b));
+      else if (p.a) {
+        var a = el("a", null, p.a);
+        a.href = p.href;
+        if (/^https?:/.test(p.href)) { a.target = "_blank"; a.rel = "noopener"; }
+        nodo.appendChild(a);
+      }
+    });
+  }
+
+  function bajar() {
+    $mensajes.scrollTop = $mensajes.scrollHeight;
+    // Las respuestas reducen el área de mensajes al aparecer: volver a bajar en el siguiente cuadro.
+    requestAnimationFrame(function () { $mensajes.scrollTop = $mensajes.scrollHeight; });
+  }
+
+  function decirUno(contenido) {
+    return new Promise(function (listo) {
+      var escribiendo = el("div", "h-chat__burbuja h-chat__burbuja--huma h-chat__escribiendo");
+      escribiendo.setAttribute("aria-hidden", "true");
+      escribiendo.appendChild(el("span")); escribiendo.appendChild(el("span")); escribiendo.appendChild(el("span"));
+      $mensajes.appendChild(escribiendo); bajar();
+      var largo = (Array.isArray(contenido) ? contenido.map(function (p) { return p.b || p.a || p; }).join("") : contenido).length;
+      setTimeout(function () {
+        escribiendo.remove();
+        var b = el("div", "h-chat__burbuja h-chat__burbuja--huma");
+        pintar(contenido, b);
+        $mensajes.appendChild(b); bajar(); listo();
+      }, reducido ? 0 : Math.min(1400, 350 + largo * 12));
+    });
+  }
+
+  function decir(lista) {
+    return lista.reduce(function (p, m) { return p.then(function () { return decirUno(m); }); }, Promise.resolve());
+  }
+
+  function eco(texto) {
+    var b = el("div", "h-chat__burbuja h-chat__burbuja--persona", texto);
+    $mensajes.appendChild(b); bajar();
+  }
+
+  function limpiar() { $respuestas.textContent = ""; }
+
+  function opciones(lista) {
+    limpiar();
+    var grupo = el("div", "h-chat__opciones");
+    grupo.setAttribute("role", "group");
+    grupo.setAttribute("aria-label", "Elige una respuesta");
+    lista.forEach(function (op) {
+      var b = el("button", "h-chat__opcion", op.t);
+      b.type = "button";
+      b.addEventListener("click", function () { limpiar(); eco(op.t); op.ir(); });
+      grupo.appendChild(b);
+    });
+    $respuestas.appendChild(grupo);
+    bajar();
+    var primero = grupo.querySelector("button");
+    if (primero) primero.focus({ preventScroll: true });
+  }
+
+  function pedirTexto(etiqueta, tipo, alEnviar, opcional) {
+    limpiar();
+    var f = el("form", "h-chat__entrada");
+    var id = "huma-campo";
+    var l = el("label", "h-salto-texto", etiqueta); l.htmlFor = id;
+    var i = el("input"); i.id = id; i.type = tipo || "text"; i.maxLength = 120; i.placeholder = etiqueta;
+    i.autocomplete = tipo === "email" ? "email" : "given-name";
+    var b = el("button", "h-btn h-btn--compacto", "Enviar"); b.type = "submit";
+    f.appendChild(l); f.appendChild(i); f.appendChild(b);
+    if (opcional) {
+      var s = el("button", "h-chat__saltar", "Prefiero no decirlo"); s.type = "button";
+      s.addEventListener("click", function () { limpiar(); eco("Prefiero no decirlo"); alEnviar(""); });
+      f.appendChild(s);
+    }
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = i.value.trim();
+      if (!v) { i.focus(); return; }
+      limpiar(); eco(v); alEnviar(v);
+    });
+    $respuestas.appendChild(f);
+    bajar();
+    i.focus({ preventScroll: true });
+  }
+
+  // ------------------------------------------------------------------ conversación
+
+  function saludo() {
+    var hola = cfg.registrado
+      ? ["¡Hola! Ya recibimos tu registro, gracias por sumarte a la comunidad.", "Soy Huma, la guía de HUMANA. ¿Cómo te llamas?"]
+      : ["¡Hola! Soy Huma, la guía de HUMANA.", "Te voy a hacer unas preguntas cortas para contarte lo que más te sirve. ¿Cómo te llamas?"];
+    decir(hola).then(function () {
+      pedirTexto("Tu nombre", "text", function (n) {
+        estado.nombre = n.split(" ")[0].slice(0, 30);
+        preguntarPerfil();
+      }, true);
+    });
+  }
+
+  function preguntarPerfil() {
+    var trato = estado.nombre ? "Encantada, " + estado.nombre + "." : "Perfecto, sigamos.";
+    decir([trato, "¿Desde dónde te acercas a la IA?"]).then(function () {
+      opciones([
+        { t: "Tengo una pyme u organización", ir: function () { estado.perfil = "pyme"; preguntarUso(); } },
+        { t: "Trabajo en una empresa", ir: function () { estado.perfil = "empresa"; preguntarUso(); } },
+        { t: "Trabajo en el sector público", ir: function () { estado.perfil = "publico"; preguntarUso(); } },
+        { t: "Soy docente o estudiante", ir: function () { estado.perfil = "academia"; preguntarUso(); } },
+        { t: "Solo tengo curiosidad", ir: function () { estado.perfil = "curiosidad"; preguntarUso(); } }
+      ]);
+    });
+  }
+
+  function preguntarUso() {
+    var p = estado.perfil === "academia" || estado.perfil === "curiosidad"
+      ? "¿Usas herramientas de IA en tu día a día?"
+      : "¿En tu organización ya usan herramientas de IA?";
+    decir([p]).then(function () {
+      opciones([
+        { t: "Sí, varias", ir: function () { estado.usaIA = "si"; responderUso(); } },
+        { t: "Algunas personas, por su cuenta", ir: function () { estado.usaIA = "algunas"; responderUso(); } },
+        { t: "Todavía no", ir: function () { estado.usaIA = "no"; responderUso(); } },
+        { t: "No estoy segura o seguro", ir: function () { estado.usaIA = "nose"; responderUso(); } }
+      ]);
+    });
+  }
+
+  function responderUso() {
+    var r = {
+      si: ["Entonces hay algo importante: aunque Colombia todavía no tiene una ley general de IA, ya hay reglas que aplican.",
+           ["Si esas herramientas usan datos de personas, rige la ", { b: "Ley 1581 de 2012" }, " de protección de datos. La autoridad, la Superintendencia de Industria y Comercio, ya dijo que esa ley aplica a cualquier tecnología, incluida la IA."]],
+      algunas: ["Es lo más común: la gente adopta la IA antes que la organización.",
+                ["El riesgo es que se compartan datos de clientes o información interna sin control. Hacer una lista de qué se usa y para qué es el primer paso, y cuesta muy poco."]],
+      no: ["Es un buen momento para empezar bien: entender la IA antes de adoptarla.",
+           ["Cuando llegue el momento, ya sabrás qué reglas aplican y qué preguntas hacer antes de elegir una herramienta."]],
+      nose: ["Te pasa a muchas personas: la IA ya viene dentro de herramientas de uso diario, como correo, buscadores u hojas de cálculo.",
+             ["Por eso el primer paso es averiguar qué se está usando. Te puedo ayudar a revisarlo con cinco preguntas."]]
+    }[estado.usaIA];
+    decir(r).then(menu);
+  }
+
+  function menu(segunda) {
+    decir([segunda ? "¿Qué más te gustaría saber?" : "¿Qué te gustaría saber ahora?"]).then(function () {
+      opciones([
+        { t: "¿Hay una ley de IA en Colombia?", ir: tema("ley") },
+        { t: "¿Qué pasa con los datos personales?", ir: tema("datos") },
+        { t: "¿Qué dicen los marcos internacionales?", ir: tema("mundo") },
+        { t: "Revisar mi organización en 5 preguntas", ir: quiz },
+        { t: "¿Qué hace HUMANA?", ir: tema("humana") },
+        { t: "Quiero que me contacten", ir: contacto }
+      ]);
+    });
+  }
+
+  var RESPUESTAS = {
+    ley: [
+      "Todavía no hay una ley general de IA, pero el país tiene una hoja de ruta clara:",
+      [{ b: "CONPES 3975 de 2019:" }, " la primera política de transformación digital e IA."],
+      [{ b: "Marco Ético para la IA (2021):" }, " diez principios, como transparencia, control humano de las decisiones, no discriminación y prevalencia de los derechos de niñas, niños y adolescentes."],
+      [{ b: "CONPES 4144 de 2025:" }, " la Política Nacional de IA, con 106 acciones."],
+      "En 2025 se presentaron en el Congreso proyectos para regular la IA y para actualizar la protección de datos frente a ella. Seguimos su trámite en HUMANA Radar.",
+      ["Y en la justicia ya hay un límite claro: la Corte Constitucional dijo en 2024 que la IA puede apoyar a los jueces, pero ", { b: "no reemplazar el juicio humano" }, "."]
+    ],
+    datos: [
+      "Esta es la parte que ya es obligatoria hoy.",
+      ["Con la ", { b: "Ley 1581 de 2012" }, ", para usar datos de una persona necesitas su autorización, una finalidad clara y avisarle. Vale también para los datos que entran a una IA."],
+      ["Además rige la ", { b: "responsabilidad demostrada" }, ": tienes que poder probar que tomaste medidas para cumplir, aunque el proceso sea automático."],
+      "Si los datos son financieros o crediticios, también aplica la Ley 1266 de 2008. Y la Superintendencia de Industria y Comercio puede investigar y sancionar."
+    ],
+    mundo: [
+      "Lo que pasa afuera también te toca, sobre todo si trabajas con socios de otros países.",
+      [{ b: "OCDE y UNESCO:" }, " Colombia adoptó sus principios y recomendaciones de ética en IA."],
+      [{ b: "Reglamento de IA de la Unión Europea (2024):" }, " clasifica los usos por riesgo y aplica a quien ofrezca IA en Europa, esté donde esté."],
+      [{ b: "Declaración de Santiago (2023):" }, " el compromiso latinoamericano por una IA ética, que Colombia firmó."],
+      "Nuestros frameworks Humano y Respeto se construyeron a partir de estos marcos."
+    ],
+    humana: [
+      "HUMANA es una fundación en constitución que investiga, forma y acompaña el uso responsable de la IA.",
+      [{ b: "Formación:" }, " cursos cortos y talleres prácticos."],
+      [{ b: "Consultoría:" }, " diagnóstico, política de IA y comité de ética como servicio."],
+      [{ b: "Investigación:" }, " marcos abiertos como el framework HUMANO y el sello RESPETO."],
+      ["Puedes conocer todo en el ", { a: "sitio de la fundación", href: "/" }, "."]
+    ]
+  };
+
+  function tema(clave) {
+    return function () {
+      decir(RESPUESTAS[clave].concat([["Si quieres leerlo con calma, está en el ", { a: "panorama completo", href: "/bienvenida/panorama/" }, "."]]))
+        .then(function () { menu(true); });
+    };
+  }
+
+  // ------------------------------------------------------------------ autoevaluación
+
+  var PREGUNTAS = [
+    "¿Tienen una lista de las herramientas de IA que usan, incluidas las que cada persona usa por su cuenta?",
+    "¿Saben qué datos de personas entran en esas herramientas y tienen autorización para usarlos?",
+    "¿Cada uso de IA tiene una persona responsable, con nombre y apellido?",
+    "¿Las personas saben cuándo están interactuando con una IA?",
+    "¿Alguien revisa los resultados y puede detener o corregir el sistema a tiempo?"
+  ];
+
+  function quiz() {
+    var si = 0, dudas = 0, i = 0;
+    decir(["Vamos. Responde con lo primero que pienses: no hay respuestas malas."]).then(siguiente);
+    function siguiente() {
+      if (i >= PREGUNTAS.length) return resultado();
+      decir([(i + 1) + " de 5. " + PREGUNTAS[i]]).then(function () {
+        opciones([
+          { t: "Sí", ir: function () { si++; i++; siguiente(); } },
+          { t: "No sé", ir: function () { dudas++; i++; siguiente(); } },
+          { t: "No", ir: function () { i++; siguiente(); } }
+        ]);
+      });
+    }
+    function resultado() {
+      var msg;
+      if (si === 5) msg = "¡Muy bien! Tienen bases sólidas. El siguiente paso es documentarlo y revisarlo con regularidad.";
+      else if (si >= 3) msg = "Van por buen camino. Lo que respondiste con “no” o “no sé” es justo por donde seguir.";
+      else msg = "Es un punto de partida muy común. Con pocos pasos pueden ganar mucha claridad y evitar riesgos.";
+      var lista = ["Respondiste “sí” a " + si + " de 5.", msg];
+      if (dudas) lista.push("Recuerda: la duda es el primer control de calidad. Cada “no sé” ya te dice qué preguntar.");
+      lista.push(["Si quieres ir más a fondo, prueba ", { a: "Love Audit AI", href: "https://acatherinebusinessintelligence.github.io/Love-Audit-AI/" }, ", nuestra herramienta abierta de autoevaluación."]);
+      decir(lista).then(function () {
+        decir(["¿Quieres que alguien del equipo te acompañe con esto?"]).then(function () {
+          opciones([
+            { t: "Sí, que me contacten", ir: contacto },
+            { t: "Por ahora no, gracias", ir: function () { menu(true); } }
+          ]);
+        });
+      });
+    }
+  }
+
+  // ------------------------------------------------------------------ contacto dentro del chat
+
+  function contacto() {
+    decir(["¡Con gusto! Déjame tus datos y te escribimos. También puedes hablar ya mismo por WhatsApp."]).then(function () {
+      limpiar();
+      var f = el("form", "h-chat__formulario");
+      f.noValidate = false;
+      function campo(id, etiqueta, tipo, requerido, auto, valor) {
+        var c = el("div", "h-campo");
+        var l = el("label", null, etiqueta); l.htmlFor = id;
+        var i = el("input"); i.id = id; i.name = id; i.type = tipo; i.required = !!requerido; i.autocomplete = auto; i.maxLength = 200;
+        if (valor) i.value = valor;
+        c.appendChild(l); c.appendChild(i); f.appendChild(c); return i;
+      }
+      var n = campo("nombre", "Nombre", "text", true, "name", estado.nombre);
+      var c = campo("correo", "Correo", "email", true, "email");
+      var t = campo("telefono", "Celular / WhatsApp (opcional)", "tel", false, "tel");
+      var chk = el("div", "h-check");
+      var cb = el("input"); cb.type = "checkbox"; cb.id = "autorizo-chat"; cb.required = true;
+      var lb = el("label"); lb.htmlFor = "autorizo-chat";
+      pintar(["Autorizo a la Fundación HUMANA IA a tratar mis datos para contactarme por correo, teléfono o WhatsApp, según la ",
+              { a: "política de tratamiento de datos", href: "/privacidad/" }, "."], lb);
+      chk.appendChild(cb); chk.appendChild(lb); f.appendChild(chk);
+      var acciones = el("div", "h-chat__acciones");
+      var enviar = el("button", "h-btn h-btn--compacto", "Enviar mis datos"); enviar.type = "submit";
+      var wa = el("a", "h-btn h-btn--sec h-btn--compacto", "Ir a WhatsApp"); wa.href = cfg.whatsapp; wa.target = "_blank"; wa.rel = "noopener";
+      var volver = el("button", "h-chat__saltar", "Volver al menú"); volver.type = "button";
+      volver.addEventListener("click", function () { limpiar(); eco("Volver al menú"); menu(true); });
+      acciones.appendChild(enviar); acciones.appendChild(wa); acciones.appendChild(volver); f.appendChild(acciones);
+      var aviso = el("p", "h-chat__aviso"); aviso.setAttribute("role", "alert"); f.appendChild(aviso);
+
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        aviso.textContent = "";
+        var datos = new URLSearchParams();
+        datos.append("nombre", n.value.trim());
+        datos.append("correo", c.value.trim());
+        datos.append("telefono", t.value.trim());
+        datos.append("origen", "huma");
+        if (estado.perfil) datos.append("perfil", estado.perfil);
+        datos.append("autorizacion", cb.checked ? "si" : "");
+        enviar.disabled = true;
+        fetch("/registro/", { method: "POST", headers: { "Accept": "application/json" }, body: datos })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.j.ok) { aviso.textContent = (res.j && res.j.error) || "No pudimos guardar tus datos. Intenta de nuevo."; enviar.disabled = false; return; }
+            limpiar(); eco("Enviado ✓");
+            decir([(estado.nombre ? "¡Gracias, " + estado.nombre + "!" : "¡Gracias!") + " Ya tenemos tus datos y te escribiremos pronto.",
+                   "Mientras tanto, puedes seguir preguntándome."]).then(function () { menu(true); });
+          })
+          .catch(function () { aviso.textContent = "No hay conexión en este momento. Intenta de nuevo o escríbenos por WhatsApp."; enviar.disabled = false; });
+      });
+      $respuestas.appendChild(f);
+      bajar();
+      (n.value ? c : n).focus({ preventScroll: true });
+    });
+  }
+
+  // ------------------------------------------------------------------ arranque
+
+  var iniciada = false;
+
+  function abrir() {
+    if (iniciada) { $respuestas.querySelector("button, input") && $respuestas.querySelector("button, input").focus(); return; }
+    iniciada = true;
+    var vacio = document.getElementById("huma-vacio");
+    if (vacio) vacio.remove();
+    $iniciar.classList.add("h-huma--activa");
+    saludo();
+    if (window.innerWidth < 860) $chat.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "start" });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    $mensajes = document.getElementById("huma-mensajes");
+    $respuestas = document.getElementById("huma-respuestas");
+    $chat = document.getElementById("huma-chat");
+    $iniciar = document.getElementById("huma-iniciar");
+    if (!$chat) return;
+    $iniciar.addEventListener("click", abrir);
+    var segundo = document.getElementById("huma-iniciar-2");
+    if (segundo) segundo.addEventListener("click", abrir);
+    document.getElementById("huma-reiniciar").addEventListener("click", function () {
+      $mensajes.textContent = ""; limpiar(); estado = { nombre: "", perfil: "", usaIA: "" };
+      iniciada = true; $iniciar.classList.add("h-huma--activa"); saludo();
+    });
+  });
+})();

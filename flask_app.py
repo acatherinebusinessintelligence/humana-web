@@ -26,7 +26,7 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 
-from flask import (Flask, abort, redirect, render_template, request,
+from flask import (Flask, abort, jsonify, redirect, render_template, request,
                    send_file, send_from_directory, session, url_for)
 from werkzeug.security import check_password_hash
 from werkzeug.utils import secure_filename
@@ -40,7 +40,7 @@ DOCS = DATOS / "documentos"
 USUARIOS = DATOS / "usuarios.json"
 DESARROLLO = os.environ.get("HUMANA_DEV") == "1"
 
-CARPETAS = {"css", "logo", "img"}
+CARPETAS = {"css", "logo", "img", "js"}
 INTERESES = {
     "Cursos cortos certificados",
     "Talleres para mi equipo",
@@ -123,7 +123,9 @@ def _abrir():
 
 
 # Columnas añadidas después de la primera versión. Se agregan solas a bases ya existentes.
-COLUMNAS_NUEVAS = {"contactos": [("telefono", "TEXT")], "interesados": [("telefono", "TEXT")]}
+COLUMNAS_NUEVAS = {"contactos": [("telefono", "TEXT")], "interesados": [("telefono", "TEXT"), ("perfil", "TEXT")]}
+PERFILES_HUMA = {"pyme": "Pyme u organización", "empresa": "Empresa", "publico": "Sector público",
+                 "academia": "Docente o estudiante", "curiosidad": "Curiosidad"}
 
 
 def _migrar(con):
@@ -374,6 +376,8 @@ def registro_enviar():
         abort(413)
     f = request.form
     if f.get("sitio_web"):  # campo trampa
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify(ok=True)
         return redirect("/bienvenida/?nuevo=1", code=303)
     nombre = f.get("nombre", "").strip()[:120]
     correo = f.get("correo", "").strip().lower()[:200]
@@ -384,7 +388,13 @@ def registro_enviar():
     origen = origen if ORIGEN_RE.match(origen) else ""
     telefono, tel_ok = leer_telefono(f.get("telefono", ""))
 
+    quiere_json = request.accept_mimetypes.best == "application/json"
+    perfil = f.get("perfil", "")
+    perfil = perfil if perfil in PERFILES_HUMA else ""
+
     def aviso(titulo, texto, codigo=400):
+        if quiere_json:
+            return jsonify(ok=False, error=texto), codigo
         return render_template("aviso.html", titulo=titulo, texto=texto, volver="/registro/"), codigo
 
     if not nombre or not CORREO_RE.match(correo):
@@ -401,12 +411,16 @@ def registro_enviar():
     with conexion() as con:
         con.execute(
             "INSERT INTO interesados (fecha_utc, actualizado_utc, nombre, correo, telefono, organizacion, intereses,"
-            " origen, autorizacion, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)"
+            " origen, perfil, autorizacion, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)"
             " ON CONFLICT(correo) DO UPDATE SET actualizado_utc=excluded.actualizado_utc, nombre=excluded.nombre,"
             " telefono=COALESCE(NULLIF(excluded.telefono, ''), interesados.telefono),"
-            " organizacion=excluded.organizacion, intereses=excluded.intereses, autorizacion=1",
-            (t, t, nombre, correo, telefono, organizacion, intereses, origen, ip_cliente()),
+            " perfil=COALESCE(NULLIF(excluded.perfil, ''), interesados.perfil),"
+            " organizacion=COALESCE(NULLIF(excluded.organizacion, ''), interesados.organizacion),"
+            " intereses=COALESCE(NULLIF(excluded.intereses, ''), interesados.intereses), autorizacion=1",
+            (t, t, nombre, correo, telefono, organizacion, intereses, origen, perfil, ip_cliente()),
         )
+    if quiere_json:
+        return jsonify(ok=True)
     return redirect("/bienvenida/?nuevo=1", code=303)
 
 
@@ -417,8 +431,12 @@ def registro_gracias():
 
 @app.get("/bienvenida/")
 def bienvenida():
-    return render_template("bienvenida.html", nuevo=request.args.get("nuevo") == "1",
-                           revision=contenido.REVISION_BIENVENIDA)
+    return render_template("bienvenida.html", nuevo=request.args.get("nuevo") == "1")
+
+
+@app.get("/bienvenida/panorama/")
+def panorama():
+    return render_template("panorama.html", revision=contenido.REVISION_BIENVENIDA)
 
 
 # ---------------------------------------------------------------- panel privado
@@ -663,7 +681,7 @@ def interesados():
         conteo = {r["estado"]: r["n"] for r in con.execute("SELECT estado, COUNT(*) n FROM interesados GROUP BY estado")}
     etiquetas = dict(contenido.INTERESES_REGISTRO)
     return render_template("admin/interesados.html", filas=filas, estado=estado, estados=ESTADOS_INTERESADO,
-                           conteo=conteo, etiquetas=etiquetas)
+                           conteo=conteo, etiquetas=etiquetas, perfiles=PERFILES_HUMA)
 
 
 @app.post("/admin/interesados/<int:iid>")
@@ -699,12 +717,13 @@ def interesados_csv():
     import csv
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["id", "fecha_registro_utc", "nombre", "correo", "telefono", "organizacion", "intereses", "origen", "estado", "nota"])
+    w.writerow(["id", "fecha_registro_utc", "nombre", "correo", "telefono", "organizacion", "perfil", "intereses", "origen", "estado", "nota"])
     etiquetas = dict(contenido.INTERESES_REGISTRO)
     with conexion() as con:
         for r in con.execute("SELECT * FROM interesados ORDER BY id"):
             intereses = "; ".join(etiquetas.get(i, i) for i in (r["intereses"] or "").split(",") if i)
-            w.writerow([r["id"], r["fecha_utc"], r["nombre"], r["correo"], r["telefono"], r["organizacion"], intereses,
+            w.writerow([r["id"], r["fecha_utc"], r["nombre"], r["correo"], r["telefono"], r["organizacion"],
+                        PERFILES_HUMA.get(r["perfil"] or "", ""), intereses,
                         r["origen"], r["estado"], r["nota"]])
     auditar("interesados_csv")
     datos = ("\ufeff" + buf.getvalue()).encode("utf-8")

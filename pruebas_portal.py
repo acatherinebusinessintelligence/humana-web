@@ -228,7 +228,9 @@ class Interesados(unittest.TestCase):
         self.assertEqual(r.headers["Location"], "/bienvenida/?nuevo=1")
         self.assertIn("Registro recibido", self.c.get("/bienvenida/?nuevo=1").get_data(as_text=True))
         self.assertNotIn("Registro recibido", self.c.get("/bienvenida/").get_data(as_text=True))
-        self.assertIn("Ley 1581 de 2012", self.c.get("/bienvenida/").get_data(as_text=True))
+        self.assertIn("Ley 1581 de 2012", self.c.get("/bienvenida/panorama/").get_data(as_text=True))
+        self.assertIn("huma.js", self.c.get("/bienvenida/").get_data(as_text=True))
+        self.assertEqual(self.c.get("/js/huma.js").status_code, 200)
         self.registrar(nombre="Luis Pérez", correo="LUIS@ejemplo.co")  # mismo correo: no duplica
         con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
         filas = con.execute("SELECT nombre, intereses, origen FROM interesados WHERE correo='luis@ejemplo.co'").fetchall()
@@ -296,6 +298,19 @@ class Interesados(unittest.TestCase):
             flask_app.BASE = original
         self.assertIn("telefono", columnas)
         self.assertEqual(antigua, "Antigua")
+
+    def test_registro_desde_el_chat(self):
+        h = {"Accept": "application/json"}
+        r = self.c.post("/registro/", data=dict(nombre="Ana", correo="chat@ejemplo.co", origen="huma", perfil="pyme",
+                        autorizacion="si"), headers=h, environ_base={"REMOTE_ADDR": "10.2.2.2"})
+        self.assertEqual(r.get_json(), {"ok": True})
+        r = self.c.post("/registro/", data=dict(nombre="Ana", correo="chat2@ejemplo.co", autorizacion=""), headers=h,
+                        environ_base={"REMOTE_ADDR": "10.2.2.3"})
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(r.get_json()["ok"])
+        con = sqlite3.connect(os.path.join(TMP, "contactos.db"))
+        self.assertEqual(con.execute("SELECT origen, perfil FROM interesados WHERE correo='chat@ejemplo.co'").fetchone(), ("huma", "pyme"))
+        con.close()
 
     def test_whatsapp_visible(self):
         for url in ["/", "/registro/"]:
