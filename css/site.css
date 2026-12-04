@@ -553,3 +553,36 @@ p { margin: 0 0 1em; }
   .h-chat__cabecera span { display: none; }
   .h-chat__menu { min-height: 38px; padding: 0 14px; }
 }
+
+/* ---------- Mapa interactivo de América Latina (dentro del chat) ---------- */
+.h-chat__mapa { max-width: 100%; width: 100%; padding: 14px; background: var(--h-blanco); border: 1.5px solid var(--h-bruma); }
+.h-chat__mapa-pista { margin: 0 0 6px; font-weight: 800; color: var(--h-jacaranda); min-height: 1.5em; }
+.h-mapa { display: block; width: 100%; height: auto; max-height: 52vh; margin: 0 auto; }
+.h-mapa__pais { fill: var(--h-lavanda); stroke: var(--h-blanco); stroke-width: 1.2; cursor: pointer; transition: fill .15s; outline: none; }
+.h-mapa__pais--datos { fill: var(--h-jacaranda); }
+.h-mapa__pais:hover, .h-mapa__pais:focus-visible { fill: var(--h-arcilla); }
+.h-mapa__pais:focus-visible { stroke: var(--h-tinta); stroke-width: 2.5; }
+.h-mapa__pais--sel { fill: var(--h-arcilla) !important; }
+.h-mapa__otro { fill: #E4E0EA; stroke: var(--h-blanco); stroke-width: 1; }
+.h-mapa__toque { fill: transparent; cursor: pointer; }
+.h-chat__mapa--hecho .h-mapa__pais, .h-chat__mapa--hecho .h-mapa__toque { pointer-events: none; cursor: default; }
+.h-chat__mapa--hecho .h-mapa__pais:not(.h-mapa__pais--sel) { opacity: .55; }
+.h-chat__mapa-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; color: var(--h-piedra); }
+.h-chat__mapa-clave { display: inline-flex; align-items: center; gap: 6px; }
+.h-chat__mapa-clave::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--h-lavanda); }
+.h-chat__mapa-clave--datos::before { background: var(--h-jacaranda); }
+.h-chat__mapa-lista { margin-top: 10px; }
+
+/* Ficha del país */
+.h-chat__ficha { border-top: 5px solid var(--h-arcilla); }
+.h-chat__ficha-pais { margin: 0; font-size: 22px; font-weight: 800; color: var(--h-tinta); letter-spacing: -0.01em; }
+.h-chat__ficha-sub { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--h-arcilla-profunda); }
+.h-chat__ficha-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.h-chat__ficha-datos div { background: var(--h-bruma); border-radius: 12px; padding: 10px 12px; }
+.h-chat__ficha-datos dt { font-size: 12px; font-weight: 700; color: var(--h-piedra); }
+.h-chat__ficha-datos dd { margin: 2px 0 0; font-weight: 700; color: var(--h-tinta); font-size: 15px; line-height: 1.35; }
+.h-chat__ficha-destacado { margin-top: 10px; background: var(--h-rosa-arcilla); border-radius: 12px; padding: 12px 14px; }
+.h-chat__ficha-destacado span { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--h-arcilla-profunda); }
+.h-chat__ficha-destacado p { margin: 4px 0 0; color: var(--h-tinta); font-weight: 600; }
+.h-chat__ficha-nota { margin: 0; }
+@media (max-width: 420px) { .h-chat__ficha-datos { grid-template-columns: 1fr; } }

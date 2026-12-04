@@ -1,6 +1,7 @@
 /* Panorama de la IA por país para Huma.
    Fuentes oficiales de cada dato: ver humana-interno/fuentes/paises-latam.md. Revisión: diciembre de 2026.
    Cada país tiene:
+     ficha      → datos clave que se muestran al tocar el país en el mapa
      organismos → quién vigila los datos y quién lidera la política de IA
      ley   → lo que responde Huma a "¿Hay reglas para la IA en <país>?"
      datos → lo que responde a "¿Qué pasa con los datos personales?"
@@ -19,6 +20,7 @@ window.HUMANA_PAISES = {
   },
   resumenes: {
     "argentina": {
+      ficha: {"estrategia": "Sí · 2019", "leyIA": "En el Congreso", "datos": "Ley 25.326", "autoridad": "AAIP", "destacado": "Ratificó el Convenio 108+: derecho a conocer la lógica de los algoritmos que deciden sobre ti."},
       ley: [
         [{ b: "Estrategia Nacional de IA (2019)" }, ", con metas a diez años para el desarrollo con IA."],
         [{ b: "Principios éticos para la IA en el sector público:" }, " la Subsecretaría de Tecnologías de la Información fijó recomendaciones para diseñar, implementar y usar IA en el Estado."],
@@ -39,6 +41,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "brasil": {
+      ficha: {"estrategia": "Sí · Plan 2024–2028", "leyIA": "Aprobada en el Senado (PL 2338)", "datos": "LGPD", "autoridad": "ANPD", "destacado": "Su plan busca que el 85 % de los adultos entienda lo básico de la IA en cinco años."},
       ley: [
         [{ b: "Estrategia Brasileña de IA (EBIA, 2021)" }, " y el ", { b: "Plan Brasileño de IA 2024–2028 (PBIA)" }, ", actualizado en 2025."],
         [{ b: "Marco legal de la IA:" }, " el Senado aprobó en diciembre de 2024 el proyecto de ley 2338 de 2023, que pasó a la Cámara de Diputados."],
@@ -58,6 +61,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "chile": {
+      ficha: {"estrategia": "Sí · 2021, actualizada 2025", "leyIA": "Proyecto de ley (2024)", "datos": "Ley 21.719 (vigente dic. 2026)", "autoridad": "Agencia de Protección de Datos Personales", "destacado": "Primer país del mundo en proteger los neuroderechos en su Constitución (2021)."},
       ley: [
         [{ b: "Política Nacional de IA (2021)" }, ", actualizada oficialmente en enero de 2025 en su eje de ética y gobernanza."],
         [{ b: "Primer país del mundo" }, " en completar la evaluación de preparación para la IA de la UNESCO."],
@@ -78,6 +82,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "colombia": {
+      ficha: {"estrategia": "Sí · CONPES 4144 (2025)", "leyIA": "Proyecto de ley (2025)", "datos": "Ley 1581 de 2012", "autoridad": "SIC", "destacado": "Primer país en adoptar las guías de la UNESCO para la IA en la justicia."},
       ley: [
         [{ b: "CONPES 3975 de 2019:" }, " la primera política de transformación digital e IA."],
         [{ b: "Marco Ético para la IA (2021):" }, " diez principios, como transparencia, control humano de las decisiones y no discriminación."],
@@ -100,6 +105,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "costa-rica": {
+      ficha: {"estrategia": "Sí · 2024", "leyIA": "Proyectos en la Asamblea", "datos": "Ley 8968", "autoridad": "Prodhab", "destacado": "Su estrategia nacional se elaboró con apoyo de la UNESCO."},
       ley: [
         [{ b: "Estrategia Nacional de IA (octubre de 2024)" }, ", elaborada con apoyo de la UNESCO, y su ", { b: "Plan de Acción (2025)" }, "."],
         [{ b: "Proyectos de ley:" }, " la Asamblea Legislativa estudia al menos cuatro. El más avanzado, para la promoción responsable de la IA (2023), fue aprobado por la Comisión de Derechos Humanos en 2025."],
@@ -115,6 +121,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "ecuador": {
+      ficha: {"estrategia": "En construcción", "leyIA": "Proyecto de ley orgánica (2024)", "datos": "Ley Orgánica de 2021", "autoridad": "Por confirmar", "destacado": "Primer código de ética de IA en el sector público de la región."},
       ley: [
         [{ b: "Agenda de Transformación Digital 2022–2025:" }, " creó el Comité de IA para coordinar y evaluar la adopción ética de la IA."],
         [{ b: "Proyecto de Ley Orgánica de Regulación y Promoción de la IA (2024):" }, " con enfoque de riesgos y prohibiciones para los usos que violen derechos."],
@@ -131,6 +138,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "mexico": {
+      ficha: {"estrategia": "Primera de la región (2018)", "leyIA": "Iniciativas en el Congreso", "datos": "Leyes federales (act. 2025)", "autoridad": "Secretaría Anticorrupción y Buen Gobierno", "destacado": "La Suprema Corte decidió en 2025 que las obras creadas solo por IA no tienen derechos de autor."},
       ley: [
         "México fue el primer país de América Latina en anunciar una estrategia nacional de IA, en 2018.",
         [{ b: "Declaración de Ética y Buenas Prácticas para la IA" }, ", basada en los ", { b: "Principios de Chapultepec" }, " (2026)."],
@@ -149,6 +157,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "peru": {
+      ficha: {"estrategia": "Sí · 2021–2026", "leyIA": "Sí · Ley 31814 (2023)", "datos": "Ley 29733", "autoridad": "Autoridad Nacional de Protección de Datos", "destacado": "Tiene ley de IA y reglamento (2025): uno de los marcos más completos de la región."},
       ley: [
         [{ b: "Estrategia Nacional de IA 2021–2026" }, ", centrada en la inclusión digital."],
         [{ b: "Ley 31814 de IA (2023)" }, " y su ", { b: "reglamento (Decreto Supremo 115-2025-PCM)" }, ": transparencia, responsabilidad, supervisión humana y sostenibilidad."],
@@ -164,6 +173,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "republica-dominicana": {
+      ficha: {"estrategia": "Sí · 2023", "leyIA": "Proyectos (2025)", "datos": "Ley 172-13", "autoridad": "Por confirmar", "destacado": "Completó la evaluación de preparación para la IA de la UNESCO en 2024."},
       ley: [
         [{ b: "Estrategia Nacional de IA (octubre de 2023)" }, " y ", { b: "Agenda Digital 2030" }, "."],
         [{ b: "Evaluación de preparación de la UNESCO (2024)" }, ", con recomendaciones para actualizar las leyes de datos y ciberseguridad."],
@@ -179,6 +189,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "uruguay": {
+      ficha: {"estrategia": "Sí · 2024–2030", "leyIA": "Sin ley general; ley de plataformas (2025)", "datos": "Ley 18.331", "autoridad": "URCDP", "destacado": "Primer país latinoamericano en firmar el tratado de IA del Consejo de Europa."},
       ley: [
         [{ b: "Estrategia de IA 2024–2030" }, ", con diez principios, entre ellos fortalecer la democracia, la equidad y la transparencia. Su primera estrategia (2020) se centró en el gobierno digital."],
         [{ b: "Observatorio de IA en el Estado:" }, " muestra a la ciudadanía qué modelos de IA usa el sector público."],
@@ -195,6 +206,7 @@ window.HUMANA_PAISES = {
       ]
     },
     "venezuela": {
+      ficha: {"estrategia": "Plan de IA (2025)", "leyIA": "Proyecto en primera discusión", "datos": "Sin ley específica", "autoridad": "Sin autoridad independiente", "destacado": "Adoptó un Código de Ética para la IA en 2025."},
       ley: [
         [{ b: "Plan de IA (2025)" }, " y ", { b: "Código de Ética para el Desarrollo y Aplicación Responsable de la IA" }, "."],
         "Un proyecto de ley de IA fue aprobado en primera discusión en la Asamblea Nacional; el organismo de supervisión que propone aún no existe.",

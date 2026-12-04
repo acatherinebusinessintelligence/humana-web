@@ -8,7 +8,7 @@
   var $mensajes, $respuestas, $chat, $iniciar;
   var ancla = null;  // primer mensaje de la última respuesta: se muestra desde ahí
   var P = window.HUMANA_PAISES || { orden: [], nombres: {}, resumenes: {}, GENERAL: { ley: [], datos: [] } };
-  var estado = { nombre: "", perfil: "", usaIA: "", pais: "", diagnostico: "" };
+  var estado = { nombre: "", perfil: "", usaIA: "", pais: "", paisPropio: "", diagnostico: "" };
 
   function nombrePais() { return estado.pais && estado.pais !== "otro" ? P.nombres[estado.pais] : ""; }
   function enPais() { return nombrePais() ? "en " + nombrePais() : "en tu país"; }
@@ -110,6 +110,9 @@
   function limpiar() {
     $respuestas.textContent = "";
     Array.prototype.forEach.call($mensajes.querySelectorAll(".h-chat__opciones"), function (g) { g.remove(); });
+    Array.prototype.forEach.call($mensajes.querySelectorAll(".h-chat__mapa:not(.h-chat__mapa--hecho)"), function (m) {
+      m.classList.add("h-chat__mapa--hecho"); var f = m.querySelector("form"); if (f) f.remove();
+    });
   }
 
   function opciones(lista) {
@@ -162,23 +165,132 @@
     i.focus({ preventScroll: true });
   }
 
+  // ------------------------------------------------------------------ mapa interactivo de América Latina
+
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var M = window.HUMANA_MAPA || null;
+
+  function svg(tag, attrs) {
+    var n = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
+
+  // Muestra el mapa dentro de la conversación. Al elegir un país (mapa o lista) llama a alElegir(clave).
   function pedirPais(alElegir) {
     limpiar();
-    var f = el("form", "h-chat__entrada");
+    var card = el("div", "h-chat__burbuja h-chat__burbuja--huma h-chat__mapa");
+    var leyenda = el("p", "h-chat__mapa-pista", "Toca un país en el mapa");
+    leyenda.setAttribute("aria-live", "polite");
+    card.appendChild(leyenda);
+    var hecho = false;
+
+    function elegir(clave) {
+      if (hecho) return;
+      hecho = true;
+      card.classList.add("h-chat__mapa--hecho");
+      var activo = card.querySelector('[data-pais="' + clave + '"]');
+      if (activo) activo.classList.add("h-mapa__pais--sel");
+      var f = card.querySelector("form"); if (f) f.remove();
+      eco(P.nombres[clave] || "Otro país");
+      alElegir(clave);
+    }
+
+    if (M) {
+      var lienzo = svg("svg", { viewBox: "0 0 " + M.W + " " + M.H, "class": "h-mapa", role: "group", "aria-label": "Mapa de América Latina" });
+      var capaToques = svg("g", { "aria-hidden": "true" });
+      M.paises.forEach(function (pa) {
+        if (!pa.clave) { lienzo.appendChild(svg("path", { d: pa.d, "class": "h-mapa__otro" })); return; }
+        var nombre = P.nombres[pa.clave] || pa.nombre;
+        var tiene = !!P.resumenes[pa.clave];
+        var forma = svg("path", { d: pa.d, "class": "h-mapa__pais" + (tiene ? " h-mapa__pais--datos" : ""), "data-pais": pa.clave,
+                                  tabindex: "0", role: "button", "aria-label": nombre + (tiene ? ", con resumen verificado" : "") });
+        var t = svg("title", {}); t.textContent = nombre; forma.appendChild(t);
+        function ver() { if (!hecho) leyenda.textContent = nombre + (tiene ? " · resumen verificado" : " · marcos regionales"); }
+        forma.addEventListener("mouseenter", ver);
+        forma.addEventListener("focus", ver);
+        forma.addEventListener("click", function () { elegir(pa.clave); });
+        forma.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); elegir(pa.clave); } });
+        lienzo.appendChild(forma);
+        if (pa.c) {  // zona de toque más grande para países pequeños
+          var punto = svg("circle", { cx: pa.c[0], cy: pa.c[1], r: 11, "class": "h-mapa__toque", "data-toque": pa.clave });
+          punto.addEventListener("mouseenter", ver);
+          punto.addEventListener("click", function () { elegir(pa.clave); });
+          capaToques.appendChild(punto);
+        }
+      });
+      lienzo.appendChild(capaToques);
+      card.appendChild(lienzo);
+      var ley = el("div", "h-chat__mapa-leyenda");
+      ley.appendChild(el("span", "h-chat__mapa-clave h-chat__mapa-clave--datos", "Con resumen verificado"));
+      ley.appendChild(el("span", "h-chat__mapa-clave", "Marcos regionales"));
+      card.appendChild(ley);
+    }
+
+    // Alternativa accesible y para países pequeños: lista desplegable.
+    var f = el("form", "h-chat__entrada h-chat__mapa-lista");
     var l = el("label", "h-salto-texto", "Tu país"); l.htmlFor = "huma-pais";
     var sel = el("select"); sel.id = "huma-pais"; sel.className = "h-chat__select";
-    var vacia = el("option", null, "Elige tu país"); vacia.value = ""; sel.appendChild(vacia);
+    var vacia = el("option", null, M ? "O elígelo de la lista" : "Elige tu país"); vacia.value = ""; sel.appendChild(vacia);
     P.orden.forEach(function (clave) { var o = el("option", null, P.nombres[clave]); o.value = clave; sel.appendChild(o); });
     var b = el("button", "h-btn h-btn--compacto", "Continuar"); b.type = "submit";
     f.appendChild(l); f.appendChild(sel); f.appendChild(b);
-    f.addEventListener("submit", function (e) {
-      e.preventDefault();
-      if (!sel.value) { sel.focus(); return; }
-      limpiar(); eco(P.nombres[sel.value]); alElegir(sel.value);
+    f.addEventListener("submit", function (e) { e.preventDefault(); if (!sel.value) { sel.focus(); return; } elegir(sel.value); });
+    card.appendChild(f);
+
+    $mensajes.appendChild(card);
+    ancla = null;
+    requestAnimationFrame(function () { $mensajes.scrollTop += card.getBoundingClientRect().top - $mensajes.getBoundingClientRect().top - 12; });
+  }
+
+  // Ficha del país: lo que aparece al tocarlo en el mapa.
+  function mostrarFicha(clave) {
+    var nombre = P.nombres[clave] || "tu país";
+    var r = P.resumenes[clave];
+    return new Promise(function (listo) {
+      var t = el("div", "h-chat__burbuja h-chat__burbuja--huma h-chat__tarjeta h-chat__ficha");
+      t.appendChild(el("p", "h-chat__ficha-pais", clave === "otro" ? "Tu país" : nombre));
+      t.appendChild(el("p", "h-chat__ficha-sub", "La IA en un vistazo"));
+      if (r && r.ficha) {
+        var g = el("dl", "h-chat__ficha-datos");
+        [["Estrategia de IA", r.ficha.estrategia], ["Ley de IA", r.ficha.leyIA], ["Ley de datos", r.ficha.datos], ["Autoridad de datos", r.ficha.autoridad]]
+          .forEach(function (par) {
+            var d = el("div"); d.appendChild(el("dt", null, par[0])); d.appendChild(el("dd", null, par[1])); g.appendChild(d);
+          });
+        t.appendChild(g);
+        var dest = el("div", "h-chat__ficha-destacado");
+        dest.appendChild(el("span", null, "Dato destacado"));
+        dest.appendChild(el("p", null, r.ficha.destacado));
+        t.appendChild(dest);
+      } else {
+        t.appendChild(el("p", "h-chat__ficha-nota",
+          "Aún no tenemos un resumen verificado de " + (clave === "otro" ? "tu país" : nombre) +
+          ". Te contamos los marcos regionales que aplican a toda América Latina, y si nos escribes lo revisamos contigo."));
+      }
+      ancla = t;
+      $mensajes.appendChild(t);
+      listo(t);
     });
-    $respuestas.appendChild(f);
-    bajar();
-    sel.focus({ preventScroll: true });
+  }
+
+  function explorar() {
+    pose("mundo");
+    decir(["Toca cualquier país para ver cómo va con la IA."]).then(function () {
+      pedirPais(function (clave) {
+        estado.pais = clave;
+        mostrarFicha(clave).then(opcionesPais);
+      });
+    });
+  }
+
+  function opcionesPais() {
+    opciones([
+      { t: "Reglas de la IA", ir: tema("ley", opcionesPais) },
+      { t: "Datos personales", ir: tema("datos", opcionesPais) },
+      { t: "¿Quién vigila y quién decide?", ir: tema("organismos", opcionesPais) },
+      { t: "Explorar otro país", sec: true, ir: explorar },
+      volverInicio()
+    ]);
   }
 
   // ------------------------------------------------------------------ conversación
@@ -200,8 +312,13 @@
   function preguntarPais() {
     pose("mundo");
     var trato = estado.nombre ? "Encantada, " + estado.nombre + "." : "Perfecto, sigamos.";
-    decir([trato, "Trabajamos con toda América Latina. ¿Desde qué país nos escribes?"]).then(function () {
-      pedirPais(function (clave) { estado.pais = clave; preguntarPerfil(); });
+    decir([trato, "Trabajamos con toda América Latina. ¿Desde qué país nos escribes? Tócalo en el mapa."]).then(function () {
+      pedirPais(function (clave) {
+        estado.pais = clave; estado.paisPropio = clave;
+        mostrarFicha(clave).then(function () {
+          setTimeout(preguntarPerfil, reducido ? 0 : 900);
+        });
+      });
     });
   }
 
@@ -257,6 +374,7 @@
     decir([segunda ? "¿Qué hacemos ahora?" : "¿Por dónde quieres seguir?"]).then(function () {
       opciones([
         { t: "Reglas de la IA " + enPais(), ir: menuReglas },
+        { t: "Explorar el mapa de América Latina", ir: explorar },
         { t: "Diagnosticar mi organización", ir: diagnostico },
         { t: "Conocer HUMANA y sus servicios", ir: menuHumana },
         { t: "Hablar con alguien del equipo", ir: contacto }
@@ -273,7 +391,7 @@
         { t: "Marcos internacionales", ir: tema("mundo", menuReglas) },
         { t: "Cambiar de país", sec: true, ir: function () {
           decir(["Claro. ¿Qué país quieres revisar?"]).then(function () {
-            pedirPais(function (clave) { estado.pais = clave; menuReglas(); });
+            pedirPais(function (clave) { estado.pais = clave; mostrarFicha(clave).then(menuReglas); });
           });
         } },
         volverInicio()
@@ -466,7 +584,7 @@
         datos.append("telefono", t.value.trim());
         datos.append("origen", "huma");
         if (estado.perfil) datos.append("perfil", estado.perfil);
-        if (estado.pais) datos.append("pais", estado.pais);
+        if (estado.paisPropio || estado.pais) datos.append("pais", estado.paisPropio || estado.pais);
         if (estado.diagnostico) datos.append("diagnostico", estado.diagnostico);
         datos.append("autorizacion", cb.checked ? "si" : "");
         enviar.disabled = true;
@@ -516,7 +634,7 @@
     if (segundo) segundo.addEventListener("click", abrir);
     if (/[?&]abrir=1/.test(location.search)) abrir();
     document.getElementById("huma-reiniciar").addEventListener("click", function () {
-      $mensajes.textContent = ""; limpiar(); estado = { nombre: "", perfil: "", usaIA: "", pais: "", diagnostico: "" };
+      $mensajes.textContent = ""; limpiar(); estado = { nombre: "", perfil: "", usaIA: "", pais: "", paisPropio: "", diagnostico: "" };
       iniciada = true; $iniciar.classList.add("h-huma--activa"); saludo();
     });
   });

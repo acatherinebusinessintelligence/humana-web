@@ -19,6 +19,7 @@ Cuando una versión se aprueba, se lleva de `interno/web-v2` a `origin/main` y e
 |---|---|
 | `flask_app.py` | Rutas públicas, formulario de contacto y panel privado `/admin/` |
 | `js/huma.js` | Huma, la guía conversacional de `/bienvenida/`: preguntas, respuestas (bloque `RESPUESTAS`), autoevaluación de 5 preguntas y registro dentro del chat. Respuestas escritas por el equipo, sin modelo de IA |
+| `js/paises.js`, `js/mapa-latam.js` | Resúmenes y fichas por país; mapa interactivo de América Latina (fronteras de Natural Earth, dominio público, simplificadas) |
 | `contenido.py` | Fichas de investigación y matriz del RTE (editar aquí para añadir publicaciones) |
 | `templates/` | Páginas: `base.html` (encabezado y pie comunes), `inicio`, `fundacion`, `investigacion`, `privacidad`, `gracias` |
 | `templates/admin/` | Panel privado: ingreso, inicio, transparencia, RTE, documentos, mensajes, auditoría |
