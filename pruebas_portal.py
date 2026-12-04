@@ -233,6 +233,8 @@ class Interesados(unittest.TestCase):
         self.assertEqual(self.c.get("/js/huma.js").status_code, 200)
         self.assertEqual(self.c.get("/js/paises.js").status_code, 200)
         self.assertEqual(self.c.get("/js/mapa-latam.js").status_code, 200)
+        self.assertEqual(self.c.get("/js/movil.js").status_code, 200)
+        self.assertIn("/js/movil.js", self.c.get("/").get_data(as_text=True))
         self.assertIn("mapa-latam.js", self.c.get("/bienvenida/").get_data(as_text=True))
         self.registrar(nombre="Luis Pérez", correo="LUIS@ejemplo.co")  # mismo correo: no duplica
         con = sqlite3.connect(os.path.join(TMP, "contactos.db"))

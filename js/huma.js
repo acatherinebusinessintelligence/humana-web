@@ -615,7 +615,10 @@
     if (vacio) vacio.remove();
     $iniciar.classList.add("h-huma--activa");
     saludo();
-    if (window.innerWidth < 860) $chat.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "start" });
+    if (window.matchMedia("(max-width: 860px)").matches) {
+      document.body.classList.add("h-huma-enfoque");  // el chat ocupa la pantalla del celular
+      window.scrollTo(0, 0);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", function () {

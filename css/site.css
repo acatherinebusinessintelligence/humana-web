@@ -619,3 +619,54 @@ p { margin: 0 0 1em; }
   .h-hero .h-capas { top: -48px; bottom: auto; height: 112px; width: 112px; right: -18px; opacity: .45; background-position: right top; }
   .h-hero { padding-top: 76px; }
 }
+
+/* ---------- Celular sin saturación: carruseles, "Ver más" y secciones más compactas ---------- */
+@media (max-width: 760px) {
+  .h-seccion { padding-top: 52px; padding-bottom: 52px; }
+  .h-cabecera { margin-bottom: 28px; }
+  .h-cabecera p { font-size: 16px; }
+
+  .h-carrusel {
+    display: flex !important; grid-template-columns: none !important; gap: 12px;
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    margin: 0 -24px; padding: 4px 24px 8px; scroll-padding: 0 24px; scrollbar-width: none;
+  }
+  .h-carrusel::-webkit-scrollbar { display: none; }
+  .h-carrusel > * { flex: 0 0 84%; scroll-snap-align: start; min-width: 0; }
+  .h-carrusel > li > .h-card { height: 100%; }
+  .h-carrusel:focus-visible { outline-offset: -3px; }
+  .h-carrusel__pista { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--h-piedra); letter-spacing: .02em; }
+  .h-dos--espacio { margin-top: 12px; }
+
+  .h-plegable .h-plegable__cuerpo {
+    max-height: 430px; overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 72%, transparent); mask-image: linear-gradient(#000 72%, transparent);
+  }
+  .h-plegable--abierto .h-plegable__cuerpo { max-height: none; -webkit-mask-image: none; mask-image: none; }
+  .h-plegable__btn {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 6px; padding: 0 18px;
+    font: inherit; font-size: 15px; font-weight: 700; color: inherit; background: transparent;
+    border: 2px solid currentColor; border-radius: var(--h-radio-pildora); cursor: pointer; position: relative; z-index: 2;
+  }
+  .h-card--bruma .h-plegable__btn, .h-card:not(.h-card--respeto) .h-plegable__btn { color: var(--h-jacaranda); }
+  .h-plegable__btn::after { content: "↓"; }
+  .h-plegable--abierto .h-plegable__btn::after { content: "↑"; }
+  .h-aliada.h-plegable, .h-aliada.h-plegable--corto { display: block; }
+  .h-aliada .h-plegable__cuerpo { display: grid; gap: 20px; }
+}
+@media (max-width: 760px) {
+  /* Dimensiones de los frameworks más compactas: letra al lado del título */
+  .h-dimensiones { gap: 14px; }
+  .h-dimensiones dt { display: flex; align-items: baseline; gap: 10px; font-size: 17px; }
+  .h-letra { display: inline-block; font-size: 26px; margin: 0; min-width: 22px; }
+  .h-dimensiones dd { margin-left: 32px; font-size: 15px; }
+  .h-humano__cabeza { margin-bottom: 22px; }
+}
+
+/* Modo enfoque de Huma en celular: el chat ocupa la pantalla mientras se conversa */
+@media (max-width: 860px) {
+  .h-huma-enfoque .h-bienvenida__intro, .h-huma-enfoque .h-pie, .h-huma-enfoque .h-bienvenida > noscript { display: none; }
+  .h-huma-enfoque .h-bienvenida { min-height: 0; padding: 10px 10px 0; }
+  .h-huma-enfoque .h-bienvenida__grilla { gap: 0; }
+  .h-huma-enfoque .h-chat { height: calc(100vh - 92px); height: calc(100dvh - 92px); min-height: 0; border-radius: 18px; }
+}
