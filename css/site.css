@@ -420,7 +420,7 @@ p { margin: 0 0 1em; }
 .h-chat { padding: 0; display: flex; flex-direction: column; height: min(680px, calc(100vh - 140px)); min-height: 480px; overflow: hidden; }
 .h-chat__cabecera { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid rgba(34, 26, 51, 0.08); background: var(--h-hueso); }
 .h-chat__avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; object-fit: cover; background: var(--h-bruma); }
-.h-chat__cabecera div { display: grid; line-height: 1.2; }
+.h-chat__cabecera > div:not(.h-chat__acciones-cab) { display: grid; line-height: 1.2; }
 .h-chat__cabecera strong { color: var(--h-tinta); }
 .h-chat__cabecera span { font-size: 13px; color: var(--h-piedra); }
 .h-chat__reiniciar { margin-left: auto; font: inherit; font-size: 14px; font-weight: 700; color: var(--h-jacaranda); background: none; border: 0; cursor: pointer; padding: 10px 4px; }
@@ -518,4 +518,38 @@ p { margin: 0 0 1em; }
 .h-chat { scroll-margin-top: 92px; }
 @media (max-width: 860px) {
   .h-chat { height: calc(100vh - 110px); height: calc(100dvh - 110px); }
+}
+
+/* ---------- Huma v3: tarjetas de respuesta y opciones dentro de la conversación ---------- */
+.h-chat__acciones-cab { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.h-chat__acciones-cab .h-chat__reiniciar { margin-left: 0; color: var(--h-piedra); font-weight: 600; }
+.h-chat__menu {
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--h-hueso); background: var(--h-jacaranda);
+  border: 0; border-radius: var(--h-radio-pildora); padding: 0 16px; min-height: 40px; cursor: pointer;
+}
+.h-chat__menu:hover { background: var(--h-tinta); }
+
+.h-chat__tarjeta { max-width: 92%; padding: 16px 18px; background: var(--h-blanco); border: 1.5px solid var(--h-bruma); box-shadow: 0 6px 18px rgba(34, 26, 51, 0.06); }
+.h-chat__tarjeta-titulo { margin: 0 0 10px; font-weight: 800; font-size: 17px; color: var(--h-jacaranda); }
+.h-chat__tarjeta-lista { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.h-chat__tarjeta-lista li { position: relative; padding-left: 18px; line-height: 1.5; }
+.h-chat__tarjeta-lista li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 7px; height: 7px; border-radius: 50%; background: var(--h-arcilla); }
+.h-chat__tarjeta-pie { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--h-bruma); font-size: 14px; color: var(--h-piedra); }
+
+/* Opciones dentro del flujo: una sola zona de desplazamiento */
+.h-chat__mensajes .h-chat__opciones { align-self: stretch; padding: 4px 0 2px; justify-content: flex-start; }
+.h-chat__opcion--sec { border-color: rgba(74, 63, 99, 0.35); color: var(--h-ciruela); background: transparent; font-weight: 600; }
+.h-chat__opcion--sec:hover { background: var(--h-bruma); color: var(--h-tinta); }
+@media (max-width: 860px) {
+  .h-chat__tarjeta { max-width: 100%; }
+  .h-chat__mensajes { padding: 14px; }
+}
+.h-chat__cabecera { flex-wrap: nowrap; }
+.h-chat__acciones-cab { flex-wrap: nowrap; }
+.h-chat__acciones-cab .h-chat__reiniciar { white-space: nowrap; }
+@media (max-width: 860px) {
+  .h-chat__cabecera { padding: 10px 14px; gap: 10px; }
+  .h-chat__avatar--pose { width: 52px; height: 52px; }
+  .h-chat__cabecera span { display: none; }
+  .h-chat__menu { min-height: 38px; padding: 0 14px; }
 }
