@@ -72,7 +72,7 @@
     </div>
   </footer>
 
-  {% if not request.path.startswith('/bienvenida/') and not request.path.startswith('/admin') %}
+  {% if not request.path.startswith('/bienvenida/') and not request.path.startswith('/admin') and not request.path.startswith('/registro') %}
   <a class="h-flotante" href="/bienvenida/?abrir=1" aria-label="Conversa con Huma, la guía de HUMANA">
     <span class="h-flotante__globo" aria-hidden="true">¿Hablamos? Soy Huma</span>
     <img src="/img/huma/avatar.webp" alt="" width="64" height="64">

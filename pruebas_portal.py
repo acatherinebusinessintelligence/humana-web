@@ -339,6 +339,7 @@ class Interesados(unittest.TestCase):
         self.assertIn('href="/bienvenida/?abrir=1"', self.c.get("/").get_data(as_text=True))
         self.assertIn('href="/bienvenida/?abrir=1"', self.c.get("/fundacion/").get_data(as_text=True))
         self.assertNotIn('class="h-flotante"', self.c.get("/bienvenida/").get_data(as_text=True))
+        self.assertNotIn('class="h-flotante"', self.c.get("/registro/").get_data(as_text=True))
 
     def test_whatsapp_visible(self):
         for url in ["/", "/registro/"]:

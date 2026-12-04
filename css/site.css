@@ -586,3 +586,36 @@ p { margin: 0 0 1em; }
 .h-chat__ficha-destacado p { margin: 4px 0 0; color: var(--h-tinta); font-weight: 600; }
 .h-chat__ficha-nota { margin: 0; }
 @media (max-width: 420px) { .h-chat__ficha-datos { grid-template-columns: 1fr; } }
+
+/* ---------- Ajustes móviles: desbordes y zonas de toque (mín. 44 px) ---------- */
+.h-contacto__grilla > * { min-width: 0; }
+.h-formulario .h-campo input, .h-formulario .h-campo select, .h-formulario .h-campo textarea { width: 100%; max-width: 100%; }
+.h-marca { min-height: 44px; }
+.h-migas a { display: inline-flex; align-items: center; min-height: 44px; }
+.h-lista-perfiles a, .h-categorias a, .h-perfil-enlace a, .h-card p > a:only-child { display: inline-flex; align-items: center; min-height: 44px; }
+.h-check { align-items: center; min-height: 44px; }
+.h-check input, .h-opcion-check input { width: 24px; height: 24px; }
+.h-chat__menu { min-height: 44px; }
+.h-chat__reiniciar { min-height: 44px; }
+@media (max-width: 760px) {
+  .h-contacto .h-cristal, .h-contacto .h-formulario { padding: 22px 18px; }
+  /* Que Huma flotante no tape el final de la página */
+  .h-pie { padding-bottom: 96px; }
+  .h-registro__form, .h-formulario { padding-left: 18px; padding-right: 18px; }
+}
+@media (max-width: 380px) {
+  .h-encabezado .h-contenedor { padding: 0 16px; gap: 12px; }
+  .h-btn--compacto { padding: 0 16px; }
+  .h-chat__menu { padding: 0 12px; }
+  .h-chat__opcion { font-size: 14px; }
+}
+.h-pie a[aria-label] { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 760px) {
+  .h-flotante { right: 10px; bottom: 12px; }
+  .h-flotante img { width: 52px; height: 52px; box-shadow: 0 0 0 2px var(--h-blanco), 0 6px 18px rgba(34, 26, 51, 0.25); }
+}
+/* Capas del hero en celular: la marca pide que nunca queden sobre el texto */
+@media (max-width: 760px) {
+  .h-hero .h-capas { top: -48px; bottom: auto; height: 112px; width: 112px; right: -18px; opacity: .45; background-position: right top; }
+  .h-hero { padding-top: 76px; }
+}
